@@ -14,7 +14,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   (git-ignored `ict/journal.jsonl`), tagging rule breaks and feelings.
   **Entry convention (Aditya, 2 Dec 2026):** log the entry Aditya marks on the chart (e.g. a line on the 10:15
   candle) and the stop/target he actually trades (usually the pushed levels), not a pixel-read candle open.
-  Don't close a trade he says is still open.
+  Don't close a trade he says is still open. After his 10:15 screenshot, reply at once with the levels computed from his real
+  entry (stop -20%, target +40%, add +15%, average stop); the 10:05 push uses the model's premium, which can be
+  10%+ off. If a price on a screenshot is unclear, ask him to confirm it instead of estimating.
 - **Morning Fade** (`ict-india/optbt.py`): fade the last 5 sessions' move with an at-the-money weekly
   option at least 4 days from expiry, bought at 10:15; stop -20%, target +40%; pyramid one extra lot at
   +15% and move the stop for both to their average; max 2 lots; out by the close; one trade a day.
