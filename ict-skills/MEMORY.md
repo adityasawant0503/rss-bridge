@@ -12,6 +12,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   and `NIFTY`, pushes the paper plan and runs `optbt.py archive`. Aditya sends chart screenshots at 10:15
   and at the close; Claude reads the levels off them and logs paper trades with `mmxm.py journal`
   (git-ignored `ict/journal.jsonl`), tagging rule breaks and feelings.
+  **Entry convention (Aditya, 2 Dec 2026):** log the entry Aditya marks on the chart (e.g. a line on the 10:15
+  candle) and the stop/target he actually trades (usually the pushed levels), not a pixel-read candle open.
+  Don't close a trade he says is still open.
 - **Morning Fade** (`ict-india/optbt.py`): fade the last 5 sessions' move with an at-the-money weekly
   option at least 4 days from expiry, bought at 10:15; stop -20%, target +40%; pyramid one extra lot at
   +15% and move the stop for both to their average; max 2 lots; out by the close; one trade a day.
