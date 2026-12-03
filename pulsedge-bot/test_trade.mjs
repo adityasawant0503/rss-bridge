@@ -5,6 +5,7 @@ const { Engine } = require("../pulsedge/assets/trade/engine.js");
 const { DemoFeed, nextTuesdays } = require("../pulsedge/assets/trade/feed.js");
 const QL = require("../pulsedge/assets/trade/quant.js");
 const IDEAS = require("../pulsedge/assets/trade/ideas.js");
+const DESK = require("../pulsedge/assets/trade/desk.js");
 
 let fails = 0, n = 0;
 const ok = (name, cond, detail = "") => { n++; if (!cond) fails++; console.log(`${cond ? "ok  " : "FAIL"} ${name}${cond ? "" : "  " + detail}`); };
@@ -177,6 +178,57 @@ function setup(capital = 1000000) {
   ok("low VIX rank above realised -> cheap because of rank", A4.ivRegime === "cheap" && A4.cheapWhy === "low rank", A4.ivRegime + "/" + A4.cheapWhy);
   ok("avoid text names the 1-year low, not 'below realised'", I4.avoid.some((a) => /1-year low/.test(a)) && !I4.avoid.some((a) => /below realised/.test(a)));
   ok("expected move = S x IV x sqrt(T)", near(A1.move, A1.S * 0.16 * Math.sqrt(7 / 365), 1e-6));
+}
+
+// ---------------- derivatives desk ----------------
+{
+  const side = (oi, extra = {}) => ({ oi, chOi: 0, vol: 100, iv: 0, ltp: 0, bid: 0, ask: 0, ...extra });
+  // max pain: writers' payout is smallest where OI is concentrated on both sides
+  const toy = [24800, 24900, 25000, 25100, 25200].map((k) => ({ k, e: "2026-12-08", ce: side(k === 25200 ? 900 : 100), pe: side(k === 24800 ? 900 : 100) }));
+  const mp = DESK.maxPain(toy);
+  ok("max pain sits between the big put and call OI", mp > 24800 && mp < 25200, mp);
+  const P = DESK.positioning(toy, 25000);
+  ok("call wall is the largest call OI above spot", P.callWalls[0].k === 25200);
+  ok("put wall is the largest put OI below spot", P.putWalls[0].k === 24800);
+  ok("PCR = put OI / call OI", near(P.pcr, 1300 / 1300));
+  // implied spot from put-call parity
+  const T = 5 / 365, S0 = 25000, iv = 0.14, rows = [];
+  for (let k = 24000; k <= 26000; k += 50) {
+    const c = QL.bsPrice(S0, k, T, 0.06, iv, "call", 0.013), p = QL.bsPrice(S0, k, T, 0.06, iv, "put", 0.013);
+    rows.push({ k, e: "x", ce: side(1000, { bid: c * 0.999, ask: c * 1.001 }), pe: side(1000, { bid: p * 0.999, ask: p * 1.001 }) });
+  }
+  ok("implied spot recovers the true spot from option prices", Math.abs(DESK.impliedSpot(rows, S0 + 60, T) - S0) < 2, DESK.impliedSpot(rows, S0 + 60, T));
+  const curve = DESK.ivCurve(rows, S0, T);
+  ok("IV curve recovers a flat 14% smile", [24500, 25000, 25500].every((k) => Math.abs(curve(k) - iv) < 0.003), [24500, 25000, 25500].map((k) => curve(k).toFixed(4)));
+  // gamma: calls only -> positive; puts only -> negative; mixed -> a flip between the walls
+  const t0 = Date.parse("2026-12-03T10:00:00+05:30");
+  const mk = (cf, pf) => ({ expiries: ["2026-12-08"], rows: rows.map((r) => ({ ...r, e: "2026-12-08", ce: { ...r.ce, oi: cf(r.k) }, pe: { ...r.pe, oi: pf(r.k) } })) });
+  ok("call-only OI gives positive dealer gamma", DESK.gamma(mk(() => 1000, () => 0), S0, t0, 65).net > 0);
+  ok("put-only OI gives negative dealer gamma", DESK.gamma(mk(() => 0, () => 1000), S0, t0, 65).net < 0);
+  const G = DESK.gamma(mk((k) => (k >= 25300 ? 5000 : 200), (k) => (k <= 24700 ? 5000 : 200)), S0, t0, 65);
+  ok("mixed book has a gamma flip between the walls", G.flip > 24600 && G.flip < 25400, G.flip);
+  // volume profile: a session that trades mostly at 25000 has its POC there and a value area around it
+  const bars = { t: [], o: [], h: [], l: [], c: [], v: [] }, day0 = Date.parse("2026-12-03T03:45:00Z") / 1000;
+  for (let i = 0; i < 75; i++) { const p = i < 60 ? 25000 : 25200; bars.t.push(day0 + i * 300); bars.o.push(p); bars.h.push(p + 5); bars.l.push(p - 5); bars.c.push(p); bars.v.push(1000); }
+  const pr = DESK.profile(bars, { sessions: 1 });
+  ok("volume profile POC at the busiest price", Math.abs(pr.poc - 25000) <= 10, pr.poc);
+  ok("value area contains the POC", pr.val <= pr.poc && pr.vah >= pr.poc);
+  // level clustering: nearby levels merge and their weights add
+  const cl = DESK.cluster([{ p: 25000, src: "a", w: 2 }, { p: 25020, src: "b", w: 1 }, { p: 25400, src: "c", w: 1 }], 25200, 60);
+  ok("nearby levels merge into one cluster", cl.length === 2 && cl[0].score === 3 && cl[0].src.length === 2);
+  // full desk on a modelled chain: at most two calls, never opposite directions, sized to the budget
+  const daily = { c: [], h: [], l: [] };
+  for (let i = 0; i < 300; i++) { const p = 25000 * (1 + 0.04 * Math.sin(i / 9)) * (1 + 0.0002 * i); daily.c.push(p); daily.h.push(p * 1.004); daily.l.push(p * 0.996); }
+  const S = daily.c.at(-1), exps = ["2026-12-08", "2026-12-15"];
+  const chain = DESK.demoChain({ S, expiries: exps, ivFn: () => 0.13, t: t0 });
+  const vix = { c: Array.from({ length: 260 }, (_, i) => 12 + 4 * Math.sin(i / 20)) };
+  const A = DESK.analyse({ chain, t: t0, daily, vix, lot: 65, capital: 1000000, riskPct: 0.01 });
+  ok("desk returns at most two calls", A.calls.picks.length <= 2);
+  const dirs = A.calls.picks.map((p) => p.bias.split(" · ")[0]);
+  ok("desk never pairs a bullish with a bearish call", !(dirs.includes("Bullish") && dirs.includes("Bearish")));
+  ok("every call fits the risk budget (or is flagged)", A.calls.considered.every((p) => p.lots === 0 || p.overBudget || p.lots * p.maxLoss <= 10000 + 1));
+  ok("support is below spot and resistance above", A.lv.support.every((l) => l.p < S) && A.lv.resistance.every((l) => l.p > S));
+  ok("Monte Carlo VaR never exceeds a defined max loss", A.calls.considered.filter((p) => Number.isFinite(p.maxLoss)).every((p) => p.mc.var95 <= p.maxLoss * (p.lots || 1) / Math.max(p.lots, 1) + 1));
 }
 console.log(fails ? `\n${fails} of ${n} FAILED` : `\nall ${n} checks passed`);
 process.exit(fails ? 1 : 0);
