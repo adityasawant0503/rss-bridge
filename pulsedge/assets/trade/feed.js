@@ -46,12 +46,15 @@
   }
   const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
-  function DemoFeed({ symbols, base, lot = 65, epoch = Date.UTC(2026, 0, 1) }) {
+  function DemoFeed({ symbols, base, lot = 65, epoch = Date.UTC(2026, 0, 1), anchor = null }) {
     // symbols: [{sym, name, kind, sector}], base: {SYM: {close, vol}} from the latest real data
     this.meta = Object.fromEntries(symbols.map((s) => [s.sym, s]));
     this.base = base;
     this.lot = lot;
     this.epoch = epoch;
+    // anchor: a timestamp at which every price equals its base close exactly (e.g. the time of a real
+    // market snapshot); prices wander from there. Same anchor in every window, so windows still agree.
+    this.anchor = anchor;
     this.w = {};
     this.insts = {};
     for (const s of symbols) {
@@ -62,7 +65,12 @@
     const fut = "NFO:NIFTY FUT";
     this.insts[fut] = { key: fut, sym: "NIFTY FUT", name: "Nifty futures (near month)", kind: "future", lot, tick: 0.05, underlyingKey: "NSE:NIFTY" };
   }
-  DemoFeed.prototype.wiggle = function (sym) { return this.w[sym] || (this.w[sym] = new Wiggle(hash("pe:" + sym))); };
+  DemoFeed.prototype.wiggle = function (sym) {
+    if (this.w[sym]) return this.w[sym];
+    const w = new Wiggle(hash("pe:" + sym));
+    if (this.anchor !== null) { const a = w.at(this.sec(this.anchor)), at = w.at.bind(w); w.at = (sec) => at(sec) - a; }
+    return (this.w[sym] = w);
+  };
   DemoFeed.prototype.sec = function (t) { return (t - this.epoch) / 1000; };
   // session clock: demo market runs continuously in 375-minute sessions
   DemoFeed.prototype.session = function (t) {

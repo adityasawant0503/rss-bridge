@@ -71,12 +71,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .grid{flex:1;min-height:0;display:grid;gap:6px;padding:6px max(6px,env(safe-area-inset-right,0px)) 6px max(6px,env(safe-area-inset-left,0px));
   grid-template-columns:minmax(230px,1fr) minmax(0,2.6fr) minmax(270px,1.05fr);grid-template-rows:minmax(0,1.55fr) minmax(0,1fr);
   grid-template-areas:"watch chart ticket" "news positions edge"}
-.grid.options{grid-template-columns:minmax(300px,1.15fr) minmax(0,2.3fr) minmax(270px,1.05fr);grid-template-areas:"ideas chain ticket" "ideas strategy edge";grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}
+.grid.options{grid-template-columns:minmax(330px,1.2fr) minmax(0,2.2fr) minmax(270px,1.05fr);grid-template-areas:"desk levels ticket" "desk chain strategy";grid-template-rows:minmax(0,1.25fr) minmax(0,1fr)}
 @media (max-width:1100px){html,body{height:auto}.grid{overflow:visible}.grid,.grid.options{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(320px,auto);
   grid-template-areas:"chart chart" "ticket watch" "positions positions" "edge news";overflow:auto}
-  .grid.options{grid-template-areas:"ideas ideas" "chain chain" "ticket edge" "strategy strategy"}}
+  .grid.options{grid-template-areas:"desk desk" "levels levels" "chain chain" "ticket strategy"}}
 @media (max-width:700px){.grid,.grid.options{grid-template-columns:1fr;grid-template-areas:"chart" "ticket" "positions" "watch" "edge" "news"}
-  .grid.options{grid-template-areas:"ideas" "chain" "ticket" "strategy" "edge"}.funds{margin-left:0}}
+  .grid.options{grid-template-areas:"desk" "levels" "chain" "ticket" "strategy"}.funds{margin-left:0}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .ph{flex:none;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-bottom:1px solid var(--line);min-height:34px}
 .ph h2{margin:0;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
@@ -88,9 +88,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .grid > .panel[data-panel="ticket"]{grid-area:ticket}.grid > .panel[data-panel="positions"]{grid-area:positions}
 .grid > .panel[data-panel="news"]{grid-area:news}.grid > .panel[data-panel="edge"]{grid-area:edge}
 .grid > .panel[data-panel="chain"]{grid-area:chain}.grid > .panel[data-panel="strategy"]{grid-area:strategy}
-.grid > .panel[data-panel="ideas"]{grid-area:ideas}
-.grid:not(.options) > [data-panel="chain"],.grid:not(.options) > [data-panel="strategy"],.grid:not(.options) > [data-panel="ideas"]{display:none}
-.grid.options > [data-panel="watch"],.grid.options > [data-panel="news"]{display:none}
+.grid > .panel[data-panel="desk"]{grid-area:desk}.grid > .panel[data-panel="levels"]{grid-area:levels}
+.grid:not(.options) > [data-panel="chain"],.grid:not(.options) > [data-panel="strategy"],.grid:not(.options) > [data-panel="desk"],.grid:not(.options) > [data-panel="levels"]{display:none}
+.grid.options > [data-panel="watch"],.grid.options > [data-panel="news"],.grid.options > [data-panel="edge"]{display:none}
 .grid.options > [data-panel="chart"],.grid.options > [data-panel="positions"]{display:none}
 body.single .grid{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"one"}
 body.single .grid > .panel{display:none}body.single .grid > .panel.solo{display:flex;grid-area:one}
@@ -197,6 +197,30 @@ details.risk[open] summary{margin-bottom:6px}
 .idea .nums b{display:block;font:500 12px var(--mono);color:var(--fg)}
 .idea ul{margin:0;padding-left:16px;font-size:12px;color:var(--mute);display:grid;gap:2px}
 .idea .acts{display:flex;gap:6px}
+/* derivatives desk */
+.dk{padding:8px 10px;display:grid;gap:9px}
+.dk .src{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--mute)}
+.regime{border-radius:8px;padding:8px 10px;display:grid;gap:3px;border:1px solid var(--line);background:var(--panel2)}
+.regime b{font:700 13px var(--mono);letter-spacing:.04em}.regime span{font-size:12px;color:var(--mute)}
+.regime.positive{border-color:var(--green);background:var(--green-soft)}.regime.positive b{color:var(--green-l)}
+.regime.negative{border-color:var(--red);background:var(--red-soft)}.regime.negative b{color:var(--red-l)}
+.regime.transition{border-color:var(--amber);background:var(--amber-soft)}.regime.transition b{color:var(--amber-l)}
+.ladder{display:grid;gap:2px;font-size:12px}
+.ladder div{display:grid;grid-template-columns:64px 46px 1fr;gap:6px;align-items:center;padding:2px 4px;border-radius:4px}
+.ladder .p{font:500 12px var(--mono)}.ladder .src{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ladder i{display:block;height:5px;border-radius:3px}.ladder .res i{background:var(--red-l)}.ladder .sup i{background:var(--green-l)}
+.ladder .spot{background:var(--pur-soft);color:var(--pur-l);font:600 12px var(--mono)}
+.call{border:1px solid var(--pur-edge);background:var(--pur-box);border-radius:8px;padding:10px;display:grid;gap:7px}
+.call h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.call .legs{font:12px var(--mono)}
+.call .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;font-size:11px;color:var(--mute)}
+.call .nums b{display:block;font:500 12px var(--mono);color:var(--fg)}
+.call ul{margin:0;padding-left:16px;font-size:12px;display:grid;gap:2px}.call ul.con{color:var(--mute)}
+.call .plan{font-size:12px;display:grid;gap:3px}.call .plan b{font-weight:600}
+.dtabs{display:flex;gap:2px}
+.grid.options [data-panel="strategy"] .st{grid-template-columns:1fr}
+.dkh{margin:2px 0 0;font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.lv-wrap{position:relative;height:100%;min-height:260px}.lv-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .help{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50;padding:16px}
 .help .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px;display:grid;gap:10px}
 .help h3{margin:0;font:700 14px var(--mono);letter-spacing:.06em}
@@ -238,14 +262,19 @@ details.risk[open] summary{margin-bottom:6px}
     <div class="chart-wrap"><div class="ohlc" id="c-ohlc"></div><div id="chart"></div></div>
   </section>
 
-  <section class="panel" data-panel="ideas" aria-label="Option analytics and trade ideas">
-    <div class="ph"><h2>Option analytics</h2><span class="mute small" id="i-exp"></span><span class="sp"></span><button class="pop" data-pop="ideas" title="Open in a new window" aria-label="Pop out option analytics">↗</button></div>
-    <div class="pb"><div class="an" id="ideas"><div class="loading">Reading the market…</div></div></div>
+  <section class="panel" data-panel="desk" aria-label="Derivatives desk: today's option calls">
+    <div class="ph"><h2>Derivatives desk</h2><div class="tabs dtabs" id="d-tabs" role="group" aria-label="View"><button type="button" data-v="calls" aria-pressed="true">Calls</button><button type="button" data-v="read">Levels</button><button type="button" data-v="ind">Indicators</button><button type="button" data-v="rec">Record</button></div><span class="sp"></span><button class="pop" data-pop="desk" title="Open in a new window" aria-label="Pop out derivatives desk">↗</button></div>
+    <div class="pb"><div class="dk" id="desk"><div class="loading">Reading the market…</div></div><div class="an" id="ideas" hidden></div><span id="i-exp" hidden></span></div>
+  </section>
+
+  <section class="panel" data-panel="levels" aria-label="Levels: volume profile, open interest and gamma exposure by strike">
+    <div class="ph"><h2>Levels</h2><span class="mute small" id="l-meta"></span><span class="sp"></span><button class="pop" data-pop="levels" title="Open in a new window" aria-label="Pop out levels">↗</button></div>
+    <div class="pb" style="overflow:hidden"><div class="lv-wrap" id="lv"><canvas id="lv-c" role="img" aria-label="Volume profile, open interest and gamma exposure by price"></canvas></div></div>
   </section>
 
   <section class="panel" data-panel="chain" aria-label="Option chain">
     <div class="ph"><h2>Nifty option chain</h2><select id="o-exp" class="search" style="flex:0 1 150px" aria-label="Expiry"></select><span class="mute small" id="o-meta"></span><span class="sp"></span><button class="pop" data-pop="chain" title="Open in a new window" aria-label="Pop out option chain">↗</button></div>
-    <div class="pb"><table class="chain"><thead><tr><th class="r">Δ</th><th class="r">IV</th><th class="r">Call LTP</th><th></th><th class="r" style="text-align:center">Strike</th><th></th><th class="r">Put LTP</th><th class="r">IV</th><th class="r">Δ</th></tr></thead><tbody id="o-body"></tbody></table></div>
+    <div class="pb"><table class="chain"><thead><tr><th class="r" title="Call open interest, lots (change today)">Call OI</th><th class="r">Δ</th><th class="r">IV</th><th class="r">Call LTP</th><th></th><th class="r" style="text-align:center">Strike</th><th></th><th class="r">Put LTP</th><th class="r">IV</th><th class="r">Δ</th><th class="r" title="Put open interest, lots (change today)">Put OI</th></tr></thead><tbody id="o-body"></tbody></table></div>
   </section>
 
   <section class="panel" data-panel="ticket" aria-label="Order ticket">
@@ -295,14 +324,14 @@ details.risk[open] summary{margin-bottom:6px}
     <div class="pb" id="n-body"><div class="loading">Loading news…</div></div>
   </section>
 </main>
-<div class="foot"><span>Demo prices are simulated from the last real close (Dec 2025) and India VIX. Paper trades only. Not investment advice.</span><span>Charges: NSE schedule after Budget 2026, brokerage ₹20/order.</span><a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView Lightweight Charts™</a></div>
+<div class="foot"><span id="foot-src">Demo prices are simulated from the last real close (Dec 2025) and India VIX. Paper trades only. Not investment advice.</span><span>Charges: NSE schedule after Budget 2026, brokerage ₹20/order.</span><a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView Lightweight Charts™</a></div>
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <div class="help" id="help" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="help-t">
   <h3 id="help-t">PULSE TRADE: QUICK GUIDE</h3>
   <p class="mute" style="margin:0">A trading desk for Indian markets that sits beside the PulsEdge news terminal. In demo mode every price is simulated and every order is a paper trade, so you can learn the desk with no risk. Connecting your Dhan account (coming next) switches it to live prices and real orders.</p>
   <ul>
-    <li><b>Equity desk</b>: watchlist, chart, order ticket, positions and news. <b>Options desk</b>: option analytics with ranked trade ideas, the Nifty option chain, strategy builder and the volatility edge.</li>
+    <li><b>Equity desk</b>: watchlist, chart, order ticket, positions and news. <b>Options desk</b> (the main view): the derivatives desk with up to two calls a day, gamma regime, support and resistance, max pain and OI walls; the levels chart (volume profile, open interest and gamma exposure by strike); the Nifty option chain with OI; and the strategy builder.</li>
     <li><b>Multiple monitors</b>: press ↗ on any panel to open it in its own window and drag it to another screen. All windows stay in sync: pick a stock in one and the others follow.</li>
     <li><b>Order ticket</b>: Market, Limit, SL (stop-limit) and SL-M (stop-market). Add a stop-loss and target to make a bracket: when one fills the other is cancelled. "Size by risk" works out the quantity so the stop costs your chosen % of capital, including charges.</li>
     <li><b>Volatility edge</b>: India VIX has been above the volatility Nifty went on to deliver on 81% of days since 2008. The panel shows whether today's conditions match the ones where selling options worked best in the backtest.</li>
@@ -318,6 +347,7 @@ details.risk[open] summary{margin-bottom:6px}
 <script src="assets/trade/engine.js"></script>
 <script src="assets/trade/feed.js"></script>
 <script src="assets/trade/ideas.js"></script>
+<script src="assets/trade/desk.js"></script>
 <script src="assets/theme.js"></script>
 <script>
 "use strict";
@@ -600,11 +630,13 @@ function renderChain() {
   for (let k = atm - 600; k <= atm + 600; k += 50) {
     const ce = FEED.option(k, "CE", exp), pe = FEED.option(k, "PE", exp), iv = FEED.iv(k, t, T);
     const gc = QL.bsGreeks(S, k, T, 0.06, iv, "call", 0.013), gp = QL.bsGreeks(S, k, T, 0.06, iv, "put", 0.013);
-    rows.push(`<tr class="${k === atm ? "atm" : ""}"><td class="r ${k < S ? "itm" : ""}">${gc.delta.toFixed(2)}</td><td class="r mute ${k < S ? "itm" : ""}">${(iv * 100).toFixed(1)}</td>
+    const cr = DESKCHAIN && DESKCHAIN.rows.find((r) => r.k === k && r.e === exp);
+    const oiCell = (sd, itm) => `<td class="r small ${itm ? "itm" : ""}">${sd && sd.oi ? `${fmtOI(sd.oi)}<div class="sub ${sd.chOi >= 0 ? "up" : "down"}">${sd.chOi >= 0 ? "+" : "−"}${fmtOI(Math.abs(sd.chOi))}</div>` : "–"}</td>`;
+    rows.push(`<tr class="${k === atm ? "atm" : ""}">${oiCell(cr && cr.ce, k < S)}<td class="r ${k < S ? "itm" : ""}">${gc.delta.toFixed(2)}</td><td class="r mute ${k < S ? "itm" : ""}">${(iv * 100).toFixed(1)}</td>
       <td class="r ${k < S ? "itm" : ""}"><span class="lt" data-key="${ce.key}" title="Click: buy · Shift-click: sell">${px(FEED.price(ce.key, t))}</span></td><td class="${k < S ? "itm" : ""}"><button class="add" type="button" data-add="${ce.key}" aria-label="Add ${k} call to strategy">+</button></td>
       <td class="k">${k}</td>
       <td class="${k > S ? "itm" : ""}"><button class="add" type="button" data-add="${pe.key}" aria-label="Add ${k} put to strategy">+</button></td><td class="r ${k > S ? "itm" : ""}"><span class="lt" data-key="${pe.key}" title="Click: buy · Shift-click: sell">${px(FEED.price(pe.key, t))}</span></td>
-      <td class="r mute ${k > S ? "itm" : ""}">${(iv * 100).toFixed(1)}</td><td class="r ${k > S ? "itm" : ""}">${gp.delta.toFixed(2)}</td></tr>`);
+      <td class="r mute ${k > S ? "itm" : ""}">${(iv * 100).toFixed(1)}</td><td class="r ${k > S ? "itm" : ""}">${gp.delta.toFixed(2)}</td>${oiCell(cr && cr.pe, k > S)}</tr>`);
   }
   $("o-body").innerHTML = rows.join("");
   if (UI.chainExp !== exp) {                       // centre the at-the-money strike when the chain first shows
@@ -658,6 +690,164 @@ function placeStrategy() {
   if (!UI.strat.length) return;
   for (const L of [...UI.strat].sort((a, b) => b.side - a.side)) act("place", { key: L.key, side: L.side > 0 ? "BUY" : "SELL", qty: L.lots * FEED.lot, type: "MARKET", product: "NRML" });
   toast(`Sent ${UI.strat.length} legs as market orders`, "ok");
+}
+
+/* ---------------- live snapshot + derivatives desk ---------------- */
+let LIVE = null, DESKCHAIN = null, DESKA = null;
+const fmtOI = (x) => x >= 1e5 ? (x / 1e5).toFixed(1) + "L" : x >= 1e3 ? (x / 1e3).toFixed(1) + "k" : String(Math.round(x));
+const istTime = (iso) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+async function loadLive() {
+  const get = (f) => getJson("data/trade/live/" + f).catch(() => null);
+  const [chain, daily, intraday, desk, hist] = await Promise.all(["chain_NIFTY.json", "daily.json", "intraday.json", "desk.json", "desk_history.json"].map(get));
+  if (!chain || !daily || !chain.rows?.length) return null;
+  const age = (Date.now() - new Date(chain.time)) / 864e5;
+  return age < 10 ? { chain, daily, intraday, desk, hist, age } : null;
+}
+// append the live daily bars to the long history files so averages and volatility use current data
+function mergeDaily(old, live) {
+  if (!live) return old;
+  const last = old.d.at(-1), out = { d: old.d.slice(), o: old.o.slice(), h: old.h.slice(), l: old.l.slice(), c: old.c.slice() };
+  live.d.forEach((d, i) => { if (d > last) { out.d.push(d); out.o.push(live.o[i]); out.h.push(live.h[i]); out.l.push(live.l[i]); out.c.push(live.c[i]); } });
+  return out;
+}
+function deskInputs(t) {
+  if (LIVE) return { chain: LIVE.chain, t: new Date(LIVE.chain.time).getTime(), daily: NIFTYH, vix: VIXH, intraday: LIVE.intraday };
+  // demo: a modelled chain around the simulated price, labelled as such
+  const S = FEED.spotPrice("NIFTY", t), exps = FEED.expiries(t, 3);
+  const chain = PEDesk.demoChain({ S, expiries: exps, ivFn: (k, T) => FEED.iv(k, t, T), t });
+  const c = FEED.candles("NSE:NIFTY", 5, 375, t);
+  const intraday = { t: c.map((x) => x.time), o: c.map((x) => x.open), h: c.map((x) => x.high), l: c.map((x) => x.low), c: c.map((x) => x.close), v: c.map(() => 0) };
+  const daily = { ...NIFTYH, c: NIFTYH.c.concat([S]), h: NIFTYH.h.concat([Math.max(...intraday.h.slice(-75))]), l: NIFTYH.l.concat([Math.min(...intraday.l.slice(-75))]) };
+  return { chain, t, daily, vix: VIXH, intraday };
+}
+function computeDesk() {
+  const t = Date.now(), inp = deskInputs(t);
+  DESKCHAIN = inp.chain;
+  DESKA = PEDesk.analyse({ ...inp, lot: FEED.lot, capital: engine.state.capital || 1000000, riskPct: 0.01 });
+  UI.deskAt = t;
+}
+const REGIME = {
+  positive: ["POSITIVE GAMMA", "Dealers are long gamma: their hedging sells rallies and buys dips. Expect ranges, pinning, and selling premium to work."],
+  negative: ["NEGATIVE GAMMA", "Dealers are short gamma: their hedging chases the move. Expect trends and bigger swings; avoid naked short premium."],
+  transition: ["AT THE GAMMA FLIP", "Spot is sitting on the level where dealer gamma changes sign. A break either way can speed up; size down until it resolves."],
+};
+function pickLegs(p) { return p.legs.map((l) => ({ key: FEED.option(l.strike, l.opt, p.expiry).key, side: l.side, lots: Math.max(1, p.lots || 1) })); }
+function callCard(p, i, frozen) {
+  const money = (x) => (x === Infinity || x === null || x === -Infinity ? "Unlimited" : inr(x));
+  const st = p.stats || p, mc = p.mc, lots = Math.max(1, p.lots || 1);
+  const net = (st.netPremium ?? 0) * lots, maxP = st.maxProfit === Infinity || st.maxProfit === null ? Infinity : st.maxProfit * lots, maxL = (p.maxLoss ?? Infinity) * lots;
+  return `<div class="call"><h4>${i + 1}. ${esc(p.name)} <span class="tag">${esc(p.bias)}</span><span class="tag">${lots} lot${lots > 1 ? "s" : ""}</span>${p.overBudget ? '<span class="tag spiking">ABOVE 1% RISK</span>' : ""}</h4>
+    <div class="legs">${p.legs.map((l) => `${l.side > 0 ? "Buy" : "Sell"} ${l.strike} ${l.opt} @ ${(+l.premium).toFixed(2)}`).join(" · ")} <span class="mute">· exp ${p.expiry.slice(5)}</span></div>
+    <div class="nums"><span>${net >= 0 ? "Credit" : "Debit"}<b>${inr(Math.abs(net))}</b></span><span>Max profit<b>${money(maxP)}</b></span><span>Max loss<b class="down">${money(maxL)}</b></span>
+      <span>Breakeven<b>${(st.breakevens || []).map(Math.round).join(" / ") || "–"}</b></span><span>Chance of profit<b>${Math.round((st.pop ?? 0) * 100)}%</b></span><span>MC P(profit)<b>${Math.round(mc.pProfit * 100)}%</b></span>
+      <span>MC expectancy<b class="${mc.mean >= 0 ? "up" : "down"}">${inr(mc.mean * lots)}</b></span><span>MC VaR 95%<b>${inr(mc.var95 * lots)}</b></span><span>Desk score<b>${p.score}</b></span></div>
+    <div class="plan"><div><b>Why:</b></div><ul>${p.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      ${p.against.length ? `<ul class="con">${p.against.map((r) => `<li>Against: ${esc(r)}</li>`).join("")}</ul>` : ""}
+      <div><b>Strikes:</b> ${p.levels.map(esc).join(" · ")}</div><div><b>Stop:</b> ${esc(p.stop)}</div><div><b>Target:</b> ${esc(p.target)}</div></div>
+    <div class="acts" style="display:flex;gap:6px"><button class="xbtn" type="button" data-call-load="${frozen ? "f" : "l"}${i}">Load into builder</button><button class="xbtn" type="button" data-call-trade="${frozen ? "f" : "l"}${i}">Paper trade</button></div></div>`;
+}
+function deskCalls() {
+  const A = DESKA, fz = LIVE && LIVE.desk && LIVE.desk.frozen && LIVE.desk.date === new Date(new Date(LIVE.chain.time).getTime() + 19800e3).toISOString().slice(0, 10) ? LIVE.desk.frozen : null;
+  return { frozen: fz, live: A.calls.picks };
+}
+function renderDesk() {
+  if (!DESKA || (!LIVE && Date.now() - UI.deskAt > 15000)) computeDesk();
+  const A = DESKA, tab = UI.deskTab || "calls";
+  $("ideas").hidden = tab !== "ind"; $("desk").hidden = tab === "ind";
+  if (tab === "ind") { renderIdeas(); return; }
+  const src = LIVE ? `<span class="tag up">LIVE SNAPSHOT</span> ${esc(A.source)} option chain, ${istTime(A.time)} IST · prices in the terminal tick from this snapshot (simulated)` : `<span class="tag spiking">DEMO</span> Modelled open interest around simulated prices. Real NSE data appears here once the options workflow runs.`;
+  const [rt, rx] = REGIME[A.gam.regime];
+  const head = `<div class="src">${src}</div>
+    <div class="regime ${A.gam.regime}"><b>${rt}</b><span>${rx}</span><span class="mono small">Net GEX ${inr(A.gam.netCr, 0)} cr per 1% · flip ${Math.round(A.gam.flip) || "–"} · spot ${px(A.S)}</span></div>`;
+  if (tab === "calls") {
+    const { frozen, live } = deskCalls();
+    const list = frozen ? frozen.picks : live, isF = !!frozen;
+    const bias = A.bias, lean = `<div class="small"><b>Desk lean: ${bias.label.toUpperCase()}</b>${bias.why.length ? " · " + bias.why.map(esc).join(", ") : ""}</div>`;
+    const note = isF ? `<div class="small mute">Today's calls were frozen at ${frozen.at} IST and go into the track record unchanged.${live.map((x) => x.name).join() !== frozen.picks.map((x) => x.name).join() ? ` Live read now: ${live.map((x) => esc(x.name)).join(", ") || "no trade"}.` : ""}</div>` : `<div class="small mute">${LIVE ? "Live read from the latest snapshot (calls freeze at 09:45 IST on trading days)." : "Live read; refreshes every 15 seconds."}</div>`;
+    const watch = A.calls.considered.filter((c) => !list.some((x) => x.id === c.id)).slice(0, 3);
+    $("desk").innerHTML = head + lean + note + (list.length ? list.map((p, i) => callCard(p, i, isF)).join("") : `<div class="call"><h4>No trade today</h4><div class="small">Nothing scored 4 or more. The best setup was ${esc(A.calls.considered[0]?.name || "–")} (score ${A.calls.considered[0]?.score ?? "–"}): ${esc((A.calls.considered[0]?.against || []).join("; ") || "not enough confluence")}. Sitting out is a position.</div></div>`)
+      + `<h3 class="dkh">Also considered</h3><div class="ladder">${watch.map((c) => `<div style="grid-template-columns:1fr auto"><span>${esc(c.name)} <span class="mute small">${esc(c.against[0] || c.reasons[0] || "")}</span></span><span class="mono">${c.score}</span></div>`).join("")}</div>
+      <p class="small mute" style="margin:0">Rules applied to the data, not predictions; educational, not investment advice. Size is for ₹${(engine.state.capital / 1e5).toFixed(0)}L capital at 1% risk per trade. Monte Carlo resamples Nifty's own daily moves since 2020, scaled to today's implied volatility.</p>`;
+  } else if (tab === "read") {
+    const P = A.pos, pr = A.prof, row = (x, cl) => `<div class="${cl}"><span class="p">${Math.round(x.p).toLocaleString("en-IN")}</span><i style="width:${Math.min(100, x.score * 8)}%"></i><span class="src" title="${esc(x.src.join(", "))}">${esc(x.src.join(", "))}</span></div>`;
+    const cell = (a, b, c = "") => `<div><span>${a}</span><b>${b}</b>${c ? `<i>${c}</i>` : ""}</div>`;
+    $("desk").innerHTML = head + `<h3 class="dkh">Support and resistance</h3><div class="ladder">${A.lv.resistance.slice().reverse().map((x) => row(x, "res")).join("")}<div class="spot"><span>${Math.round(A.S).toLocaleString("en-IN")}</span><span></span><span>spot</span></div>${A.lv.support.map((x) => row(x, "sup")).join("")}</div>
+      <h3 class="dkh">Options positioning · expiry ${A.expiry.slice(5)} (${A.days.toFixed(1)} days)</h3>
+      <div class="ind">${cell("Max pain", P.maxPain.toLocaleString("en-IN"), `${P.maxPain > A.S ? "+" : ""}${Math.round(P.maxPain - A.S)} pts from spot`)}${cell("Put-call ratio (OI)", P.pcr.toFixed(2), `today's change ${Number.isFinite(P.pcrChange) ? P.pcrChange.toFixed(2) : "–"}`)}
+        ${cell("Call OI wall", P.callWalls.map((w) => w.k).join(" · "), "resistance from writers")}${cell("Put OI wall", P.putWalls.map((w) => w.k).join(" · "), "support from writers")}
+        ${cell("OI build-up (±5 strikes)", P.flow, `calls ${P.nearCallCh >= 0 ? "+" : ""}${fmtOI(P.nearCallCh)} · puts ${P.nearPutCh >= 0 ? "+" : ""}${fmtOI(P.nearPutCh)}`)}${cell("Max gamma strike", A.gam.pin, `call γ wall ${A.gam.gammaCallWall} · put γ wall ${A.gam.gammaPutWall}`)}</div>
+      <h3 class="dkh">Volume profile (${pr ? pr.sessions.length : 0} sessions${pr && pr.kind === "time" ? ", time-based" : ""})</h3>
+      <div class="ind">${pr ? cell("Point of control", Math.round(pr.poc), "most traded price") + cell("Value area", `${Math.round(pr.val)} – ${Math.round(pr.vah)}`, "70% of volume") + cell("High-volume nodes", pr.hvn.map(Math.round).join(" · ") || "–", "acceptance: price slows here") + cell("Low-volume nodes", pr.lvn.map(Math.round).join(" · ") || "–", "rejection: price moves fast through") : cell("Profile", "–", "no intraday data")}
+        ${A.today ? cell("Today's value", `${Math.round(A.today.val)} – ${Math.round(A.today.vah)}`, `POC ${Math.round(A.today.poc)}`) : ""}${cell("Expected move", "±" + Math.round(A.move), `straddle ${Math.round(A.straddle)} pts`)}</div>
+      <h3 class="dkh">Volatility</h3>
+      <div class="ind">${cell("ATM IV vs realised 21d", `${(A.ivAtm * 100).toFixed(1)} / ${(A.rv21 * 100).toFixed(1)}`, A.ivAtm > A.rv21 ? "options priced above recent moves" : "options cheaper than recent moves")}${cell("India VIX", A.vix.toFixed(2), `rank ${Math.round(A.vixRank * 100)}/100 · ${A.spike ? "spiking" : "10d avg " + A.vixAvg10.toFixed(1)}`)}
+        ${cell("Skew 25Δ put − call", (A.skew >= 0 ? "+" : "") + A.skew.toFixed(1) + " pts", `${A.k25p} PE vs ${A.k25c} CE`)}${cell("Term structure", A.term.map((x) => (x.iv * 100).toFixed(1)).join(" → "), A.term.map((x) => x.e.slice(5)).join(" · "))}</div>`;
+  } else if (tab === "rec") {
+    const H = LIVE && LIVE.hist, calls = H ? H.calls.slice().reverse() : [];
+    const sm = H && H.summary;
+    $("desk").innerHTML = head + (sm ? `<div class="ind">${cell2("Calls made", sm.calls)}${cell2("Settled", sm.settled)}${cell2("Winners", sm.settled ? `${sm.wins} (${Math.round(100 * sm.wins / sm.settled)}%)` : "–")}${cell2("Net P&L (settled)", inr(sm.pnl))}</div>` : "")
+      + `<table><thead><tr><th>Date</th><th>Call</th><th class="r">Lots</th><th class="r">P&L</th><th>Status</th></tr></thead><tbody>${calls.map((c) => `<tr><td class="mono small">${c.date.slice(5)} ${c.time}</td><td>${esc(c.name)}<div class="sub">${c.legs.map((l) => (l.side > 0 ? "B " : "S ") + l.strike + l.opt).join(" ")}</div></td><td class="r">${Math.max(1, c.lots)}</td><td class="r ${cls(c.result?.pnl || 0)}">${c.result ? inr(c.result.pnl) : "–"}</td><td class="small mute">${c.result ? c.result.state : "–"}</td></tr>`).join("") || '<tr><td colspan="5" class="mute" style="padding:10px">No frozen calls yet. Each trading day the 09:45 IST call is recorded here and marked to the real option chain until expiry.</td></tr>'}</tbody></table>
+      <p class="small mute">Marked at mid prices from each NSE snapshot, settled at expiry from the Nifty close; charges not deducted. A record this short says little: judge it after 50+ calls.</p>`;
+  }
+  drawLevels();
+}
+const cell2 = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+
+/* levels chart: volume profile | open interest by strike | gamma exposure by strike, on one price axis */
+function drawLevels() {
+  const cv = $("lv-c"), A = DESKA;
+  if (!cv || !A || !isVisible("levels")) return;
+  const box = cv.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (box.width < 50 || box.height < 50) return;
+  cv.width = box.width * dpr; cv.height = box.height * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.width, box.height);
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  const C = { fg: col("--fg"), mute: col("--mute"), dim: col("--dim"), line: col("--line"), red: col("--red-l"), green: col("--green-l"), pur: col("--pur-l"), amber: col("--amber-l") };
+  const W = box.width, H = box.height, top = 22, bot = 8, axisW = 50;
+  const span = Math.max(1.5 * A.move, A.S * 0.02), lo = A.S - span, hi = A.S + span;
+  const y = (p) => top + (hi - p) / (hi - lo) * (H - top - bot);
+  const cols = [["Volume profile", 0, 0.24], ["Open interest (puts | calls)", 0.26, 0.6], ["Gamma exposure by strike", 0.62, 1]];
+  const X = (f) => f * (W - axisW);
+  g.font = "600 10px " + col("--mono"); g.fillStyle = C.mute; g.textBaseline = "middle";
+  cols.forEach(([t, a]) => g.fillText(t.toUpperCase(), X(a) + 2, 10));
+  const rows = A.rows.filter((r) => r.k >= lo && r.k <= hi), bh = Math.max(2, (y(0) - y(A.step)) * 0.7);
+  // 1. volume profile
+  if (A.prof) {
+    const lv = A.prof.levels.filter((l) => l.p >= lo && l.p <= hi), mx = Math.max(...lv.map((l) => l.v), 1), w = X(0.24) - 4;
+    const ph = Math.max(1, (y(0) - y(A.prof.bin)) * 0.85);
+    for (const l of lv) { g.fillStyle = l.p >= A.prof.val && l.p <= A.prof.vah ? C.pur : C.dim; g.globalAlpha = l.p === A.prof.poc ? 1 : 0.55; g.fillRect(2, y(l.p) - ph / 2, w * l.v / mx, ph); }
+    g.globalAlpha = 1;
+  }
+  // 2. open interest: puts grow left, calls right, from the column centre; change in OI as an outline
+  const mid = X(0.43), half = X(0.6) - mid - 4, mxOI = Math.max(...rows.map((r) => Math.max(r.ce?.oi || 0, r.pe?.oi || 0)), 1);
+  for (const r of rows) {
+    const yy = y(r.k);
+    if (r.pe?.oi) { g.fillStyle = C.green; g.globalAlpha = 0.75; g.fillRect(mid - half * r.pe.oi / mxOI, yy - bh / 2, half * r.pe.oi / mxOI, bh); }
+    if (r.ce?.oi) { g.fillStyle = C.red; g.globalAlpha = 0.75; g.fillRect(mid, yy - bh / 2, half * r.ce.oi / mxOI, bh); }
+    g.globalAlpha = 1; g.lineWidth = 1;
+    if (r.pe?.chOi) { g.strokeStyle = r.pe.chOi > 0 ? C.green : C.dim; g.strokeRect(mid - half * Math.abs(r.pe.chOi) / mxOI, yy - bh / 2, half * Math.abs(r.pe.chOi) / mxOI, bh); }
+    if (r.ce?.chOi) { g.strokeStyle = r.ce.chOi > 0 ? C.red : C.dim; g.strokeRect(mid, yy - bh / 2, half * Math.abs(r.ce.chOi) / mxOI, bh); }
+  }
+  g.strokeStyle = C.line; g.beginPath(); g.moveTo(mid, top); g.lineTo(mid, H - bot); g.stroke();
+  // 3. GEX: net per strike, positive right (green), negative left (red)
+  const gs = A.gam.strikes.filter((x) => x.k >= lo && x.k <= hi), gm = X(0.81), gh = X(1) - gm - 4, mxG = Math.max(...gs.map((x) => Math.abs(x.net)), 1);
+  for (const x of gs) { g.fillStyle = x.net >= 0 ? C.green : C.red; g.globalAlpha = 0.8; const w = gh * Math.abs(x.net) / mxG; g.fillRect(x.net >= 0 ? gm : gm - w, y(x.k) - bh / 2, w, bh); }
+  g.globalAlpha = 1; g.strokeStyle = C.line; g.beginPath(); g.moveTo(gm, top); g.lineTo(gm, H - bot); g.stroke();
+  // reference lines across all columns; labels are laid out together so none overlap
+  const refs = [[A.S, C.fg, Math.round(A.S).toString(), []], [A.pos.maxPain, C.amber, "MaxP", [6, 3]], [A.gam.flip, C.amber, "Flip", [1, 2]]]
+    .concat(A.prof ? [[A.prof.poc, C.pur, "POC", [6, 3]], [A.prof.vah, C.pur, "VAH", [2, 3]], [A.prof.val, C.pur, "VAL", [2, 3]]] : [])
+    .filter(([p]) => Number.isFinite(p) && p >= lo && p <= hi).map(([p, c, l, d]) => ({ yy: y(p), c, l, d })).sort((a, b) => a.yy - b.yy);
+  let last = -1e9;
+  for (const r of refs) { r.ly = Math.max(r.yy, last + 12); last = r.ly; }
+  const over = refs.length ? refs.at(-1).ly - (H - bot) : 0;          // shift the stack up if it runs off the bottom
+  if (over > 0) for (const r of refs) r.ly -= over;
+  g.font = "10px " + col("--mono"); g.fillStyle = C.dim;
+  for (let p = Math.ceil(lo / 100) * 100; p <= hi; p += 100) if (refs.every((r) => Math.abs(r.ly - y(p)) > 11)) g.fillText(String(p), W - axisW + 3, y(p));
+  for (const r of refs) {
+    g.strokeStyle = r.c; g.setLineDash(r.d); g.lineWidth = 1; g.beginPath(); g.moveTo(0, r.yy); g.lineTo(W - axisW, r.yy); g.stroke(); g.setLineDash([]);
+    g.fillStyle = r.c; g.font = "600 10px " + col("--mono"); g.fillText(r.l, W - axisW + 3, r.ly);
+  }
+  $("l-meta").textContent = `${A.source}${LIVE ? " " + istTime(A.time) : ""} · expiry ${A.expiry.slice(5)} OI · GEX all expiries · profile ${A.prof ? A.prof.sessions.length + " sessions" : "–"}`;
 }
 
 /* ---------------- option analytics + trade ideas ---------------- */
@@ -785,7 +975,7 @@ function tick() {
   if (!$("grid").classList.contains("options") || SOLO) { /* equity desk */ }
   if (isVisible("chain")) renderChain();
   if (isVisible("strategy")) renderStrategy();
-  if (isVisible("ideas") && (!UI.ideasAt || t - UI.ideasAt > 5000)) { UI.ideasAt = t; renderIdeas(); }
+  if (isVisible("desk") && (!UI.deskDrawn || t - UI.deskDrawn > (UI.deskTab === "ind" ? 5000 : LIVE ? 60000 : 15000))) { UI.deskDrawn = t; renderDesk(); }
 }
 function isVisible(p) { const el = document.querySelector(`.panel[data-panel="${p}"]`); return el && el.offsetParent !== null; }
 
@@ -799,6 +989,14 @@ function wire() {
     if (lt) { select(lt.dataset.key); UI.side = e.shiftKey ? "SELL" : "BUY"; renderTicket(); return; }
     const add = t.closest("[data-add]");
     if (add) { UI.strat.push({ key: add.dataset.add, side: e.shiftKey ? 1 : -1, lots: 1 }); broadcast({ type: "strat", legs: UI.strat }); renderStrategy(); toast(`${e.shiftKey ? "Buy" : "Sell"} leg added (shift-click + to add a buy)`); return; }
+    const cl = t.closest("[data-call-load],[data-call-trade]");
+    if (cl) {
+      const v = cl.dataset.callLoad || cl.dataset.callTrade, { frozen, live } = deskCalls(), list = v[0] === "f" && frozen ? frozen.picks : live, p = list[+v.slice(1)];
+      if (!p) return;
+      UI.strat = pickLegs(p); broadcast({ type: "strat", legs: UI.strat }); renderStrategy();
+      if (cl.dataset.callTrade) placeStrategy(); else toast("Loaded into the strategy builder", "ok");
+      return;
+    }
     const il = t.closest("[data-idea-load]");
     if (il) { UI.strat = ideaLegs(+il.dataset.ideaLoad); broadcast({ type: "strat", legs: UI.strat }); renderStrategy(); toast("Loaded into the strategy builder", "ok"); return; }
     const it = t.closest("[data-idea-trade]");
@@ -823,14 +1021,16 @@ function wire() {
   $("tk").addEventListener("submit", submitTicket);
   $("p-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; UI.posTab = b.dataset.v; $("p-tabs").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderPositions(); });
   $("p-exit").onclick = () => { act("squareOffAll", Date.now()); toast("Exiting all positions"); };
-  $("o-exp").onchange = () => { renderChain(); renderIdeas(); };
+  $("o-exp").onchange = () => { renderChain(); if (UI.deskTab === "ind") renderIdeas(); };
+  $("d-tabs").onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; UI.deskTab = b.dataset.v; for (const x of $("d-tabs").children) x.setAttribute("aria-pressed", String(x === b)); renderDesk(); };
+  if (window.ResizeObserver) new ResizeObserver(() => drawLevels()).observe($("lv"));
   $("s-tpl").innerHTML = `<option value="">Template…</option>` + TPLS.map((n) => `<option>${n}</option>`).join("");
   $("s-tpl").onchange = () => { if ($("s-tpl").value) stratFromTemplate($("s-tpl").value); $("s-tpl").value = ""; };
   $("s-clear").onclick = () => { UI.strat = []; broadcast({ type: "strat", legs: [] }); renderStrategy(); };
   $("s-place").onclick = placeStrategy;
-  const desk = (d) => { $("grid").classList.toggle("options", d === "op"); $("desk-eq").setAttribute("aria-pressed", String(d === "eq")); $("desk-op").setAttribute("aria-pressed", String(d === "op")); store("pe-trade-desk", d); if (d === "op") { renderChain(); renderStrategy(); renderIdeas(); } else loadChart(); };
+  const desk = (d) => { $("grid").classList.toggle("options", d === "op"); $("desk-eq").setAttribute("aria-pressed", String(d === "eq")); $("desk-op").setAttribute("aria-pressed", String(d === "op")); store("pe-trade-desk", d); if (d === "op") { renderChain(); renderStrategy(); renderDesk(); } else loadChart(); };
   $("desk-eq").onclick = () => desk("eq"); $("desk-op").onclick = () => desk("op");
-  desk(store("pe-trade-desk") || "eq");
+  desk(store("pe-trade-desk") || "op");
   $("help-btn").onclick = () => { $("help").hidden = false; };
   $("help-close").onclick = () => { $("help").hidden = true; };
   $("reset-acct").onclick = () => { if (leader) { engine.reset(1000000); save(); broadcast({ type: "state" }); renderAll(); toast("Paper account reset to ₹10,00,000", "ok"); } else toast("Reset from the main window"); $("help").hidden = true; };
@@ -857,8 +1057,16 @@ async function boot() {
     SYMS = sy.symbols; VRP = vrp; NIFTYH = nh; VIXH = vh; HIST.NIFTY = nh; HIST.INDIAVIX = vh;
   } catch (e) { document.querySelector(".grid").innerHTML = `<div class="loading">Couldn't load market data (${esc(e.message)}).</div>`; return; }
   const base = Object.fromEntries(SYMS.map((s) => [s.sym, { close: s.close, vol: s.vol }]));
+  LIVE = await loadLive();
+  let anchor = null;
+  if (LIVE) {                                        // start prices from the real snapshot: spot, VIX and daily history
+    NIFTYH = HIST.NIFTY = mergeDaily(NIFTYH, LIVE.daily.NIFTY); VIXH = HIST.INDIAVIX = mergeDaily(VIXH, LIVE.daily.INDIAVIX);
+    base.NIFTY.close = LIVE.chain.spot; base.INDIAVIX.close = VIXH.c.at(-1);
+    anchor = new Date(LIVE.chain.time).getTime();
+    $("foot-src").textContent = `Option chain, OI and levels: ${LIVE.chain.source} snapshot ${istTime(LIVE.chain.time)} IST. Ticking prices are simulated from that snapshot. Paper trades only. Not investment advice.`;
+  }
   base.NIFTY.vol = Math.max(base.NIFTY.vol, base.INDIAVIX.close / 100);     // Nifty moves with implied volatility
-  FEED = new PETrade.DemoFeed({ symbols: SYMS, base, lot: 65 });
+  FEED = new PETrade.DemoFeed({ symbols: SYMS, base, lot: 65, anchor });
   engine = new PETrade.Engine({ capital: 1000000 });
   for (const k of watchKeys()) { const i = FEED.instrument(k); if (i) engine.register(i); }
   const saved = store(KEY);
@@ -867,7 +1075,7 @@ async function boot() {
     document.body.classList.add("single");
     const el = document.querySelector(`.panel[data-panel="${CSS.escape(SOLO)}"]`);
     if (el) { el.classList.add("solo"); el.querySelector("[data-pop]")?.remove(); document.title = `${el.getAttribute("aria-label")} · PulsEdge Trade`; }
-    if (SOLO === "chain" || SOLO === "strategy") $("grid").classList.add("options");
+    if (["chain", "strategy", "desk", "levels"].includes(SOLO)) $("grid").classList.add("options");
   }
   setupSync();
   wire();
