@@ -55,7 +55,8 @@ jobs:
         path: pulsedge/data/trade/live
     - name: Commit snapshot
       id: commit
-      if: github.ref == 'refs/heads/master'
+      # master: the live site. claude/* dev branches: keep a snapshot to build and test against.
+      if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/claude/')
       run: |
         if [ -n "$(git status --porcelain pulsedge/data/trade/live)" ]; then
           git config user.name "pulsedge-bot"
@@ -63,7 +64,7 @@ jobs:
           git add pulsedge/data/trade/live
           git commit -q -m "PulsEdge options desk: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q && git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_REF" = "refs/heads/master" ] && echo "changed=true" >> "$GITHUB_OUTPUT" || true
         fi
 
   deploy:
