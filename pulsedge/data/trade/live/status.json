@@ -1,1 +1,1 @@
-{"run":"2026-12-03T14:59:15+05:30","ok":{"chain:NIFTY":"NSE 370 rows, spot 25571.55, 2026-12-03T14:58:38+05:30","daily":"37293 bytes","intraday":"77304 bytes"},"errors":{"dhan:NIFTY":"DHAN_CLIENT_ID / DHAN_ACCESS_TOKEN not set"}}
+{"run":"2026-12-03T15:03:50+05:30","ok":{"chain:NIFTY":"NSE 370 rows, spot 25581.7, 2026-12-03T15:02:54+05:30","daily":"37294 bytes","intraday":"77306 bytes"},"errors":{"dhan:NIFTY":"DHAN_CLIENT_ID / DHAN_ACCESS_TOKEN not set"}}
