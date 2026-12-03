@@ -33,6 +33,18 @@ Intraday (per index per day, bars of 5, 3 or 1 minutes; a long is described, a s
   No entry style shows an edge on its own yet. The 1m tap and the long side of the close entry are the only
   positives, on small samples. Options add decay and spread on top.
 
+Bias + discount (Aditya, 3 Dec 2026; rules fixed that day, forward from 4 Dec; 5m bars):
+  Bias = the Morning Fade's direction. Range = the previous session's high/low, EQ its middle. When price moves
+  against the bias into discount (bullish bias) or premium (bearish), trade back with the bias toward the range:
+  disc-half: entry at EQ, target the previous high, stop the previous low (1:1). disc-pdl: entry at the previous low,
+  target EQ, stop one half-range lower (1:1). touch = limit at the level; reclaim = first 5m close back on the bias
+  side. Entries to 14:00, out at the 15:15 close. Skips news days (gap of 1% or more, or India VIX up 10%+ the day
+  before). R in half-ranges. Backtest (fixed before running): hourly bars, about 2 years, Nifty+Sensex, with the
+  fade bias: half touch 0.00R (749), half reclaim +0.04R (411, 67% wins), pdl touch -0.10R (586), pdl reclaim
+  +0.01R (314); against the bias all worse (-0.04 to -0.13R). 5m Aug-Dec 2026: touch -0.05 to -0.28R, reclaim
+  -0.17 to +0.05R. So: buying the discount on the touch loses; waiting for the reclaim is about break-even before
+  option decay; the bias only makes it less bad. Tracked to see if that changes.
+
 Multi-day (daily closes, index level, no stop):
   spring-20 / spring-60: the day trades below the lowest low of the previous 20 / 60 sessions and closes back
   above it. Buy at that close, hold 10 sessions. One hold at a time per index and rule: events inside an open
@@ -67,6 +79,9 @@ import optbt   # noqa: E402
 INDICES = {"NIFTY": "^NSEI", "SENSEX": "^BSESN", "BANKNIFTY": "^NSEBANK"}
 INTRADAY = [(tf, lvl, mode) for mode in ("retest", "close", "tap") for tf in (5, 3, 1) for lvl in ("or", "pd")]
 DAILY = {"spring-20": (20, None, 1), "spring-60": (60, None, 1), "upthrust-20": (20, 0.06, -1)}
+DISCOUNT = [(trig, mode) for trig in ("half", "pdl") for mode in ("touch", "reclaim")]
+DISC_FROM = date(2026, 12, 4)                   # forward start of the bias + discount versions (rules fixed 3 Dec)
+DISC_LAST, DISC_EXIT = T(14, 0), T(15, 15)
 HOLD = 10
 FORWARD_START = date(2026, 11, 27)
 OR_END, LAST_ENTRY, EXIT_BAR = T(9, 30), T(11, 25), T(15, 10)
@@ -242,6 +257,86 @@ def vname(tf, lvl, mode="retest"):
     return "ifvg-%dm-%s" % (tf, lvl) if mode == "retest" else "ifvg-%s-%dm-%s" % (mode, tf, lvl)
 
 
+# ---------------------------------------------------------------- bias + discount (Aditya, 3 Dec 2026)
+
+def disc_run(bars, lvl, tgt, stop, mode):
+    """(points made, entry) for a long, or None. touch: limit at lvl from its first trade (the open if it opens
+    below), and the touch bar can only stop. reclaim: the first close back above lvl after the touch. Entries up to
+    14:00; stop first inside a bar; otherwise out at the 15:15 bar's close."""
+    k = next((i for i, b in enumerate(bars) if b[0] <= DISC_LAST and b[3] <= lvl), None)
+    if k is None:
+        return None
+    if mode == "touch":
+        entry, j = min(bars[k][1], lvl), k
+        if entry <= stop:
+            return None
+        if bars[k][3] <= stop:
+            return stop - entry, entry
+    else:
+        j = next((i for i in range(k, len(bars)) if bars[i][0] <= DISC_LAST and bars[i][4] > lvl), None)
+        if j is None:
+            return None
+        entry = bars[j][4]
+        if entry >= tgt or entry <= stop:
+            return None
+    last = bars[j][4]
+    for t, o, h, l, c in bars[j + 1:]:
+        if t > DISC_EXIT:
+            break
+        if l <= stop:
+            return stop - entry, entry
+        if h >= tgt:
+            return tgt - entry, entry
+        last = c
+    return last - entry, entry
+
+
+def disc_day(days, d, trig, mode, vix_up=False):
+    """The day's bias + discount trade as a dict, {"skip": ...} on a news day, or None.
+    Bias = the Morning Fade's direction (against the last 5 sessions' close-to-close move). Range = the previous
+    session's high/low, EQ its middle. Bullish: half buys EQ (target previous high, stop previous low); pdl buys the
+    previous low (target EQ, stop one half-range lower). Bearish is the mirror. R is in half-ranges."""
+    keys = list(days)
+    k = keys.index(d)
+    if k < 5:
+        return None
+    prev = days[keys[k - 1]]
+    H, L, C = max(b[2] for b in prev), min(b[3] for b in prev), prev[-1][4]
+    direction = -1 if C > days[keys[k - 5]][-1][4] else 1
+    bars = days[d]
+    if abs(bars[0][1] / C - 1) >= 0.01 or vix_up:
+        return {"skip": "news"}
+    half = (H - L) / 2
+    if half <= 0:
+        return None
+    bb = bars if direction > 0 else flip(bars)
+    h_, l_, eq = (H, L, (H + L) / 2) if direction > 0 else (-L, -H, -(H + L) / 2)
+    lvl, tgt, stop = (eq, h_, l_) if trig == "half" else (l_, eq, l_ - half)
+    got = disc_run(bb, lvl, tgt, stop, mode)
+    if not got:
+        return None
+    pts, entry = got
+    return {"side": "long" if direction > 0 else "short", "entry": round(direction * entry, 2),
+            "risk_pct": round(100 * half / abs(entry), 3), "r": round(pts / half, 3),
+            "exit": "target" if pts >= (tgt - entry) - 1e-9 else ("stop" if pts <= (stop - entry) + 1e-9 else "close")}
+
+
+def vix_jumps():
+    """{date: True} for days after India VIX rose 10% or more (a stand-in for news days)."""
+    try:
+        v = load_days("^INDIAVIX", 5)
+    except (OSError, ValueError):
+        return {}
+    keys, out = list(v), {}
+    for a, b, c in zip(keys, keys[1:], keys[2:]):
+        out[c] = v[b][-1][4] / v[a][-1][4] - 1 >= 0.10
+    return out
+
+
+def dname(trig, mode):
+    return "disc-%s-%s" % (trig, mode)
+
+
 # ---------------------------------------------------------------- multi-day
 
 def daily_events(bars, name_rule):
@@ -314,6 +409,16 @@ def cmd_backtest(args):
                 if tr:
                     (before if d < split else after).append(tr)
             print("%-9s %-18s before Nov: %s | Nov on: %s" % (name, vname(tf, lvl, mode), stats(before), stats(after)))
+    jumps = vix_jumps()
+    for name, sym in INDICES.items():
+        days = load_days(sym, 5)
+        for trig, mode in DISCOUNT:
+            before, after = [], []
+            for d in days:
+                tr = disc_day(days, d, trig, mode, jumps.get(d, False))
+                if tr and "r" in tr:
+                    (before if d < split else after).append(tr)
+            print("%-9s %-18s before Nov: %s | Nov on: %s" % (name, dname(trig, mode), stats(before), stats(after)))
     if args.no_daily:
         return
     print("\nmulti-day, 10 years of daily bars, hold %d sessions (return in the trade's direction):" % HOLD)
@@ -354,6 +459,19 @@ def cmd_score(args):
                     continue
                 row = {"day": str(d), "index": name, "version": vname(tf, lvl, mode)}
                 row.update(trade_day(days[d], lv[0], lv[1], lv[2], mode) or {"side": None, "r": None, "exit": "no trade"})
+                new.append(row)
+        days5 = cache[5] if 5 in cache else cache.setdefault(5, load_days(sym, 5))
+        jumps = vix_jumps()
+        for trig, mode in DISCOUNT:
+            for d in days5:
+                key = (str(d), name, dname(trig, mode))
+                if d < max(since, DISC_FROM) or d >= today or key in done:
+                    continue
+                tr = disc_day(days5, d, trig, mode, jumps.get(d, False))
+                row = {"day": str(d), "index": name, "version": dname(trig, mode)}
+                row.update(tr if tr and "r" in tr else {"side": None, "r": None, "exit": (tr or {}).get("skip", "no trade")})
+                row.setdefault("entry_time", "-")
+                row.setdefault("stop", 0.0)
                 new.append(row)
         bars = [b for b in daily_bars(sym) if b[0] < today]
         for rule in DAILY:
@@ -404,6 +522,10 @@ def cmd_summary(args):
             allr += rs
             print("  %-18s %-9s %s" % (v, name, stats(rs)))
         print("  %-18s %-9s %s" % (v, "all", stats(allr)))
+    for trig, mode in DISCOUNT:
+        v = dname(trig, mode)
+        rs = [r for r in rows if r["version"] == v and r.get("r") is not None]
+        print("  %-18s %-9s %s" % (v, "all", stats(rs)))
     for rule in DAILY:
         rs = [r for r in rows if r["version"] == rule]
         print("  %-12s %-9s %s" % (rule, "all", dstats(rs)))

@@ -74,6 +74,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   the IFVG) and caught the 11:10 short instead. Multi-day: spring-20/60 (close back above a swept 20/60-session
   low, hold 10 sessions) and upthrust-20 (range <= 6%); one hold at a time. 10 years: worked in 2022-26, not in
   2017-21. The 10:05 task runs `liquidity.py score` daily and `summary` on Fridays. Don't tune the rules.
+  Added 3 Dec (Aditya's discretionary real trade that day): **bias + discount** versions `disc-half/pdl-touch/reclaim`
+  (fade bias; price against it into the previous day's discount/premium; trade back toward EQ / the previous high;
+  news days skipped), forward from 4 Dec. Backtest ~0R at best (reclaim), touch entries lose.
 - **PulsEdge link-up (13 Nov 2026):** Aditya keeps the PulsEdge terminal (their own repo
   `adityasawant0503/pulsedge`, public; GitHub Pages) open next to this chat. A "PulsEdge check before the
   plan" scheduled task (09:50 IST, weekdays) pushes its pre-market sentiment; `ict-india/pulse.py` reads

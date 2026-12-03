@@ -86,6 +86,31 @@ class TestSwingEntries(unittest.TestCase):
         self.assertIsNone(L.swing_target(bars, 6, 106))
 
 
+class TestDiscount(unittest.TestCase):
+    """Bias + discount: previous range 100-110 (EQ 105, half-range 5)."""
+    def test_touch_buys_eq_and_reaches_the_previous_high(self):
+        bars = session([(107, 108, 106, 107), (107, 107, 104, 104.5), (104.5, 111, 104, 110.5)])
+        self.assertEqual(L.disc_run(bars, 105, 110, 100, "touch"), (5, 105))
+
+    def test_reclaim_waits_for_a_close_back_above(self):
+        bars = session([(107, 108, 106, 107), (107, 107, 104, 104.5), (104.5, 106, 104, 105.5), (105.5, 110.2, 105, 110)])
+        self.assertEqual(L.disc_run(bars, 105, 110, 100, "reclaim"), (4.5, 105.5))
+
+    def test_stop_first_inside_a_bar(self):
+        bars = session([(107, 108, 104, 106), (106, 111, 99, 105)])
+        self.assertEqual(L.disc_run(bars, 105, 110, 100, "touch"), (-5, 105))
+
+    def test_day_takes_the_fade_bias_and_skips_news(self):
+        days = {}
+        for k, c in enumerate([120, 118, 116, 114, 112]):
+            days[date(2026, 1, 5 + k)] = session([(c, c + 1, c - 1, c)] * 3)
+        days[date(2026, 1, 12)] = session([(105, 110, 100, 106)])       # previous day: range 100-110, close 106
+        days[date(2026, 1, 13)] = session([(107, 108, 106, 107), (107, 107, 104, 104.5), (104.5, 111, 104, 110.5)])
+        tr = L.disc_day(days, date(2026, 1, 13), "half", "touch")
+        self.assertEqual((tr["side"], tr["entry"], tr["r"], tr["exit"]), ("long", 105, 1.0, "target"))   # 5-day fall: bullish
+        self.assertEqual(L.disc_day(days, date(2026, 1, 13), "half", "touch", vix_up=True), {"skip": "news"})
+
+
 class TestDaily(unittest.TestCase):
     def bars(self, last):
         d0 = date(2026, 1, 1)
