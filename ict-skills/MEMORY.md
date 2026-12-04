@@ -87,6 +87,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   `research/` and `market/archive/` into Aditya's private repo `adityasawant0503/ict-research` (clone at
   `/home/user/ict-research`); the 10:05 task runs it daily. On a fresh machine run
   `backup.py restore` before anything else. `ict/dhan-2025/` and `ict/pdf/` are never backed up.
+  Another session (Aditya's options desk, from 3 Dec) also pushes to that repo (`desk/`, and sections in
+  `research/notes.md`). Since 4 Dec `backup.py push` fetches and merges first and copies sections it added into the
+  local notes, so neither side overwrites the other.
 - **Reminders on the phone (16 Nov 2026):** Aditya wants every Claude reminder on their iPhone, not just as
   Claude app pushes. The phone's Reminders app can't be reached from here, so they get an .ics calendar
   file (alerts in the iPhone Calendar app). Whenever a scheduled task is added, changed or paused, send

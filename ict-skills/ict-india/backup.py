@@ -25,6 +25,7 @@ import mmxm  # noqa: E402
 REPO = "https://github.com/adityasawant0503/ict-research"
 CLONE = "/home/user/ict-research"
 ITEMS = ["journal.jsonl", "config-india.json", "research", os.path.join("market", "archive")]
+SHARED = [os.path.join("research", "notes.md")]       # files other sessions also write to in the private repo
 README = """# ict-research (private)
 
 Backup of the paper-trading and research state from `ict/` in the rss-bridge ICT skills
@@ -55,6 +56,52 @@ def ensure_clone():
         git("symbolic-ref", "HEAD", "refs/heads/main")
 
 
+def sections(text):
+    """A notes file split into its "## " sections (the part before the first heading is one more section)."""
+    out, cur = [], []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## ") and cur:
+            out.append("".join(cur))
+            cur = []
+        cur.append(line)
+    if cur:
+        out.append("".join(cur))
+    return out
+
+
+def remote_additions(before, after, local):
+    """Sections another writer added to a shared notes file since our last backup (in `after`, not in `before`),
+    leaving out any whose heading the local copy already has (our own edits win)."""
+    heads = {s.split("\n", 1)[0].strip() for s in sections(local)}
+    return [s for s in sections(after) if s.strip() and s not in before and s.split("\n", 1)[0].strip() not in heads]
+
+
+def sync_remote():
+    """Bring in what other sessions pushed to the private repo (the options desk, say) before writing, so the push
+    isn't rejected and their work isn't overwritten. Notes sections they added are copied into the local notes."""
+    if git("fetch", "-q", "origin", check=False).returncode or \
+            git("rev-parse", "-q", "--verify", "@{u}", check=False).returncode:
+        return
+    before = {rel: git("show", "HEAD:" + rel.replace(os.sep, "/"), check=False).stdout for rel in SHARED}
+    r = git("merge", "-q", "--no-edit", "@{u}", check=False)
+    if r.returncode:
+        git("merge", "--abort", check=False)
+        sys.exit("backup: the private repo has changes that need a manual merge: %s" % (r.stderr or r.stdout).strip()[-300:])
+    for rel in SHARED:
+        repo_p, local_p = os.path.join(CLONE, rel), os.path.join(mmxm.STATE_DIR, rel)
+        if not (os.path.exists(repo_p) and os.path.exists(local_p)):
+            continue
+        with open(repo_p) as f:
+            after = f.read()
+        with open(local_p) as f:
+            local = f.read()
+        add = remote_additions(before[rel], after, local)
+        if add:
+            with open(local_p, "a") as f:
+                f.write(("" if local.endswith("\n\n") else "\n" if local.endswith("\n") else "\n\n") + "".join(add))
+            print("backup: kept %d notes section(s) another session added to %s" % (len(add), rel))
+
+
 def copy(src, dst, only_missing=False):
     if os.path.isdir(src):
         for root, _, files in os.walk(src):
@@ -68,6 +115,7 @@ def copy(src, dst, only_missing=False):
 
 def cmd_push():
     ensure_clone()
+    sync_remote()
     for item in ITEMS:
         copy(os.path.join(mmxm.STATE_DIR, item), os.path.join(CLONE, item))
     with open(os.path.join(CLONE, "README.md"), "w") as f:
