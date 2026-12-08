@@ -58,6 +58,14 @@ class TestPieces(unittest.TestCase):
         live = [[1794544525, 9, 9, 9, 9, 0]]                         # Yahoo's unfinished bar, stamped mid-minute
         self.assertEqual([b[0] for b in O.merge_bars([[1794544500, 1, 1, 1, 1, 0]], live, 60)], [1794544500])
 
+    def test_missing_daily_bar_is_filled_from_intraday(self):
+        day = date(2026, 12, 8)
+        bars = [(datetime(2026, 12, 8, 9, 15) + timedelta(minutes=5 * k), 100 + k, 101 + k, 99 + k, 100.5 + k) for k in range(20)]
+        d = {date(2026, 12, 7): (datetime(2026, 12, 7), 1, 1, 1, 1)}
+        self.assertEqual(O.fill_missing_days(d, bars, date(2026, 12, 9)), [day])
+        self.assertEqual(d[day][1:], (100, 120, 99, 119.5))
+        self.assertEqual(O.fill_missing_days(d, bars, date(2026, 12, 8)), [])          # not before today: untouched
+
     def test_bias(self):
         days = trading_days(date(2026, 3, 2), 8)
         d = {day: (datetime.combine(day, datetime.min.time()), 0, 0, 0, 100.0 + k) for k, day in enumerate(days)}

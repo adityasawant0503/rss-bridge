@@ -376,6 +376,21 @@ def cmd_backtest(args, cfg):
     return trades
 
 
+def fill_missing_days(d, intraday, today):
+    """Add sessions before `today` that the daily series lacks (Yahoo's daily bars can lag a day) from intraday
+    bars: (time, open, high, low, last close). Returns the dates added."""
+    by_day = {}
+    for b in intraday:
+        if b[0].date() < today:
+            by_day.setdefault(b[0].date(), []).append(b)
+    added = []
+    for day, bs in sorted(by_day.items()):
+        if day not in d and len(bs) >= 12:
+            d[day] = (bs[0][0], bs[0][1], max(x[2] for x in bs), min(x[3] for x in bs), bs[-1][4])
+            added.append(day)
+    return added
+
+
 def cmd_today(args, cfg):
     """Today's plan from the latest data: direction, strike, expiry, estimated premium, stop, target, lots."""
     name = args.index.upper()
@@ -386,6 +401,8 @@ def cmd_today(args, cfg):
     intraday = load(INDICES[name]["yahoo"], "5m", args.refresh, age)
     now = mmxm.to_local(time.time(), "Asia/Kolkata") if not args.now else datetime.fromisoformat(args.now)
     today = now.date()
+    for day in fill_missing_days(d, intraday, today):
+        print("  (the daily series had no %s bar: filled it from 5-minute bars, close %.2f)" % (day, d[day][4]))
     if today.weekday() >= 5:                 # weekend: plan Monday from the last five sessions
         today += timedelta(days=7 - today.weekday())
         now = datetime.combine(today, datetime.min.time()).replace(hour=9)

@@ -4,6 +4,8 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
 
 ## Current mode (12 Nov 2026): paper trading and research only
 
+- **Name (9 Dec 2026):** Aditya calls the assistant **Jane** ("hey Jane, ...").
+
 - **No real-money trading.** On 12 Nov 2026 Aditya decided to stop trading with real money, to work on
   trading psychology, and to use paper trading to look for an edge. Don't suggest going live, real-money
   sizing or a go-live date. If Aditya asks to trade real money, remind them of this decision first.
