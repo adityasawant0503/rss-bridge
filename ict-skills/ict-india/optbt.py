@@ -391,18 +391,15 @@ def fill_missing_days(d, intraday, today):
     return added
 
 
-def cmd_today(args, cfg):
-    """Today's plan from the latest data: direction, strike, expiry, estimated premium, stop, target, lots."""
-    name = args.index.upper()
-    p = params(cfg, args)
-    age = None if args.now else 300          # live: data at most 5 minutes old
-    d = daily(load(INDICES[name]["yahoo"], "1d", args.refresh, age))
-    vix = daily(load(VIX, "1d", args.refresh, age))
-    intraday = load(INDICES[name]["yahoo"], "5m", args.refresh, age)
-    now = mmxm.to_local(time.time(), "Asia/Kolkata") if not args.now else datetime.fromisoformat(args.now)
+def today_plan(name, p, now=None, refresh=False):
+    """The day's plan as a dict. now=None means live, with data at most 5 minutes old."""
+    age = None if now else 300
+    d = daily(load(INDICES[name]["yahoo"], "1d", refresh, age))
+    vix = daily(load(VIX, "1d", refresh, age))
+    intraday = load(INDICES[name]["yahoo"], "5m", refresh, age)
+    now = now or mmxm.to_local(time.time(), "Asia/Kolkata")
     today = now.date()
-    for day in fill_missing_days(d, intraday, today):
-        print("  (the daily series had no %s bar: filled it from 5-minute bars, close %.2f)" % (day, d[day][4]))
+    filled = [(day, d[day][4]) for day in fill_missing_days(d, intraday, today)]
     if today.weekday() >= 5:                 # weekend: plan Monday from the last five sessions
         today += timedelta(days=7 - today.weekday())
         now = datetime.combine(today, datetime.min.time()).replace(hour=9)
@@ -411,16 +408,29 @@ def cmd_today(args, cfg):
     if i < 6:
         sys.exit("not enough daily history")
     kind = bias_for(days, d, i, p["mode"])
-    prev, five = d[days[i - 1]], d[days[i - 5]]
     eh, em = map(int, p["entry"].split(":"))
     entry_t = datetime.combine(today, datetime.min.time()).replace(hour=eh, minute=em)
     bars = [b for b in intraday if b[0].date() == today and b[0] <= now]
-    S0 = bars[-1][4] if bars else prev[4]
+    prev = d[days[i - 1]][4]
+    S0 = bars[-1][4] if bars else prev
     K = round(S0 / INDICES[name]["step"]) * INDICES[name]["step"]
     exp = weekly_expiry(name, today, p["min_dte"])
     vol = vix_on(vix, today) / 100.0 * p["ivm"]
     est = bs(S0, K, tau_years(max(now, entry_t), exp), vol, kind, p["rate"])
-    lot = lot_size(name, today)
+    return {"index": name, "day": today, "now": now, "entry_t": entry_t, "kind": kind, "five": d[days[i - 5]][4],
+            "prev": prev, "spot": S0, "strike": K, "expiry": exp, "premium": est, "lot": lot_size(name, today), "filled": filled}
+
+
+def cmd_today(args, cfg):
+    """Today's plan from the latest data: direction, strike, expiry, estimated premium, stop, target, lots."""
+    name = args.index.upper()
+    p = params(cfg, args)
+    t = today_plan(name, p, datetime.fromisoformat(args.now) if args.now else None, args.refresh)
+    for day, close in t["filled"]:
+        print("  (the daily series had no %s bar: filled it from 5-minute bars, close %.2f)" % (day, close))
+    today, now, entry_t, kind, S0, K, exp, est, lot = (t[k] for k in (
+        "day", "now", "entry_t", "kind", "spot", "strike", "expiry", "premium", "lot"))
+    prev, five = (None, None, None, None, t["prev"]), (None, None, None, None, t["five"])
     print("%s plan for %s (%s)" % (name, today, "fade" if p["mode"] == "fade" else "follow"))
     print("  last 5 sessions: %.2f -> %.2f (%s), so buy %s" % (
         five[4], prev[4], "up" if prev[4] > five[4] else "down", "PUTS" if kind == "PE" else "CALLS"))

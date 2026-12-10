@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Export the live desk for the Quant Lab Live Desk dashboard: today's plan, every strategy's forward record,
+the fade versions' equity curves and the trade log, as one JSON file.
+
+The dashboard (a claude.ai Data artifact) reads this file: the 10:05 task runs `export`, uploads the file to the
+dashboard and points its datasets at it. The file holds results and P&L, so it is written to ict/dashboard/
+(git-ignored) and never to this repo.
+
+  python3 dashboard.py export            # write ict/dashboard/desk.json and print a one-line summary
+"""
+import argparse
+import collections
+import json
+import os
+import sys
+from datetime import date, datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mmxm      # noqa: E402
+import optbt     # noqa: E402
+
+RESEARCH = os.path.join(mmxm.STATE_DIR, "research")
+OUT = os.path.join(mmxm.STATE_DIR, "dashboard", "desk.json")
+FORWARD_START = "2026-11-26"            # versions.py: the forward record counts from here
+CAPITAL = 100000                        # paper account
+BAR = {"trades": 30, "pf": 1.3, "dd": -0.20 * CAPITAL}
+
+RULES = {
+    "V1 pyramid-avg": "Morning Fade, -20% / +40%, add a lot at +15% and move both stops to the average (the current plan)",
+    "V2 pyramid-keep": "Morning Fade, add a lot at +15%, keep the -20% stop",
+    "V3 plain": "Morning Fade, 1 lot, -20% stop, +40% target",
+    "V4 quick": "Morning Fade, 1 lot, -20% stop, +15% target",
+    "V5 pyramid-trail": "Morning Fade with the add; after +40% trail the stop at +25%",
+    "V6 plain-trail": "Morning Fade, 1 lot; after +40% trail the stop at +25%",
+    "V7 plain-close": "Morning Fade, 1 lot, -20% stop, no target, out at the close",
+    "V8 itm": "Morning Fade one strike in the money, 1 lot, -20% / +40%",
+    "E1 fade-gap": "Fade only when the opening gap (0.1%+) agrees, 1 lot",
+    "E2 gap": "Follow the opening gap instead of fading, 1 lot",
+    "E3 turn-short": "Puts after a 5-day rise that turned down yesterday, 1 lot",
+    "E4 fade-pulse": "Fade only when PulsEdge pre-market agrees, 1 lot",
+    "fade": "Variants: the fade bought at the open, real exchange prices, -20% / +40%",
+    "fade-gap": "Variants: fade only when the gap agrees, real prices",
+    "gap": "Variants: follow the gap, real prices",
+    "or-0.00": "Sweep of the opening range, 5m close back inside, stop at the sweep, 2R",
+    "pd-0.00": "Sweep of yesterday's high/low, 5m close back inside, stop at the sweep, 2R",
+    "disc-half-touch": "Bias + discount: sell/buy at yesterday's midpoint against the move, target yesterday's far end",
+    "disc-half-reclaim": "Bias + discount: wait for a 5m close back on the bias side of the midpoint",
+    "disc-pdl-touch": "Bias + discount: at yesterday's low/high, target the midpoint",
+    "disc-pdl-reclaim": "Bias + discount: yesterday's low/high, on a 5m reclaim",
+    "spring-20": "Wyckoff spring: close back above a swept 20-session low, hold 10 sessions",
+    "spring-60": "Wyckoff spring: close back above a swept 60-session low, hold 10 sessions",
+    "upthrust-20": "Wyckoff upthrust: close back below a swept 20-session high in a tight range, hold 10 sessions",
+    "momentum": "Nifty 50 momentum top 10, monthly, cash below the 200-day average",
+}
+
+
+def read(name):
+    p = os.path.join(RESEARCH, name)
+    if not os.path.exists(p):
+        return []
+    with open(p) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def record(values):
+    """trades, win rate, average, total, profit factor and worst drawdown of a list of results in time order."""
+    v = [x for x in values if x is not None]
+    if not v:
+        return {"trades": 0, "win": None, "avg": None, "total": 0, "pf": None, "worst_dd": None}
+    pos, neg = sum(x for x in v if x > 0), -sum(x for x in v if x < 0)
+    eq = peak = dd = 0.0
+    for x in v:
+        eq += x
+        peak = max(peak, eq)
+        dd = min(dd, eq - peak)
+    return {"trades": len(v), "win": round(sum(1 for x in v if x > 0) / len(v), 3), "avg": round(sum(v) / len(v), 3),
+            "total": round(sum(v), 3), "pf": round(pos / neg, 2) if neg else None, "worst_dd": round(dd, 3)}
+
+
+def readiness(r, unit, back=None):
+    """Words for the capital bar: 30+ forward trades, PF 1.3+ forward (and in the backfill where there is one),
+    worst rupee drawdown within 20% of the paper account."""
+    need = []
+    if r["trades"] < BAR["trades"]:
+        need.append("%d/%d trades" % (r["trades"], BAR["trades"]))
+    if r["trades"] and (r["pf"] is None and r["total"] <= 0 or r["pf"] is not None and r["pf"] < BAR["pf"]):
+        need.append("PF below %.1f" % BAR["pf"])
+    if back is not None and back["trades"] and (back["pf"] or 0) < BAR["pf"]:
+        need.append("backfill PF below %.1f" % BAR["pf"])
+    if unit == "Rs" and r["worst_dd"] is not None and r["worst_dd"] < BAR["dd"]:
+        need.append("drawdown over 20%")
+    if need:
+        return "Not yet: " + ", ".join(need)
+    # Without a backfill (or a rupee drawdown) only the forward half of the bar can be met.
+    return "Ready" if back is not None and unit == "Rs" else "Forward bar met: no backfill yet"
+
+
+def versions_rows():
+    rows = sorted(read("versions.jsonl"), key=lambda r: (r["day"], r["index"]))
+    names = sorted({k for r in rows for k in r.get("results", {})})
+    board, equity = [], []
+    for v in names:
+        fwd = [r["results"][v] for r in rows if r["day"] >= FORWARD_START and v in r.get("results", {})]
+        back = [r["results"][v] for r in rows if r["day"] < FORWARD_START and v in r.get("results", {})]
+        f, b = record(fwd), record(back)
+        board.append(dict(group="Fade versions", name=v, rule=RULES.get(v, ""), unit="Rs", **f,
+                          backfill_trades=b["trades"], backfill_total=b["total"], backfill_pf=b["pf"],
+                          status=readiness(f, "Rs", b)))
+        cum = 0.0
+        by_day = collections.OrderedDict()
+        for r in rows:
+            if r["day"] >= FORWARD_START and v in r.get("results", {}):
+                by_day[r["day"]] = by_day.get(r["day"], 0) + r["results"][v]
+        for day, x in by_day.items():
+            cum += x
+            equity.append({"day": day, "version": v, "cum": round(cum)})
+    return board, equity
+
+
+def simple_rows(log, group, field, unit, versions=None):
+    rows = read(log)
+    names = versions or sorted({r["version"] for r in rows})
+    out = []
+    for v in names:
+        vals = [r.get(field) for r in sorted(rows, key=lambda r: r["day"]) if r["version"] == v]
+        f = record(vals)
+        out.append(dict(group=group, name=v, rule=RULES.get(v, RULES.get(v.replace("ifvg-", ""), "")), unit=unit, **f,
+                        backfill_trades=None, backfill_total=None, backfill_pf=None, status=readiness(f, unit)))
+    return out
+
+
+def liquidity_rows():
+    rows = read("liquidity-forward.jsonl")
+    out = []
+    for v in sorted({r["version"] for r in rows}):
+        sub = sorted((r for r in rows if r["version"] == v), key=lambda r: r["day"])
+        daily = any("ret_pct" in r for r in sub)
+        vals = [r.get("ret_pct") if daily else r.get("r") for r in sub]
+        f = record(vals)
+        group = "Wyckoff (multi-day)" if daily else ("Bias + discount" if v.startswith("disc-") else "IFVG (sweep -> inversion)")
+        rule = RULES.get(v) or ("Sweep of the %s, close through a fair value gap, %s entry, %s bars" % (
+            "opening range" if v.endswith("-or") else "previous day", "retest" if v.count("-") == 2 else v.split("-")[1],
+            v.split("-")[-2]))
+        out.append(dict(group=group, name=v, rule=rule, unit="%" if daily else "R", **f,
+                        backfill_trades=None, backfill_total=None, backfill_pf=None, status=readiness(f, "%" if daily else "R")))
+    return out
+
+
+def variants_rows():
+    rows = read("variants-forward.jsonl")
+    out = []
+    for v in ("fade", "fade-gap", "gap"):
+        vals = [None if r.get("real_ret") is None else round(100 * r["real_ret"], 1)
+                for r in sorted(rows, key=lambda r: r["day"]) if r["version"] == v and r.get("side")]
+        f = record(vals)
+        out.append(dict(group="Variants (real prices)", name=v, rule=RULES[v], unit="%", **f,
+                        backfill_trades=None, backfill_total=None, backfill_pf=None, status=readiness(f, "%")))
+    return out
+
+
+def momentum_rows():
+    rows = read("momentum-paper.jsonl")
+    res = [r for r in rows if r.get("type") == "result"]
+    vals = [round(100 * r["portfolio"], 2) for r in res]
+    f = record(vals)
+    hold = [r for r in rows if r.get("type") == "rebalance"]
+    picks = ", ".join(p["sym"] for p in hold[-1]["picks"]) if hold and hold[-1].get("invested") else "cash"
+    return [dict(group="Momentum portfolio", name="momentum", rule=RULES["momentum"] + ". Holding: " + picks, unit="%", **f,
+                 backfill_trades=None, backfill_total=None, backfill_pf=None,
+                 status="Not yet: %d finished month%s" % (len(res), "" if len(res) == 1 else "s"))]
+
+
+def trades_rows():
+    path = os.path.join(mmxm.STATE_DIR, "journal.jsonl")
+    rows = []
+    if os.path.exists(path):
+        with open(path) as f:
+            js = [json.loads(line) for line in f if line.strip()]
+        for j in js:
+            if j.get("market") != "india":
+                continue
+            pnl = j.get("pnl")
+            if pnl is None and j.get("exit") is not None and j.get("qty"):
+                pnl = (j["exit"] - j["entry"]) * j["qty"]      # index ideas have no quantity: no rupee P&L
+            real = j.get("real") or "real" in j.get("setup", "")
+            rows.append({"id": j["id"], "day": j["day"], "contract": j.get("contract") or j.get("symbol"),
+                         "setup": j.get("setup", ""), "money": "real" if real else "paper",
+                         "entry": j.get("entry"), "exit": j.get("exit"), "qty": j.get("qty"),
+                         "pnl": None if pnl is None else round(pnl), "status": j.get("status", "")})
+    return sorted(rows, key=lambda r: (r["day"], r["id"]), reverse=True)
+
+
+def plan_rows():
+    cfg = {}
+    try:
+        with open(os.path.join(mmxm.STATE_DIR, "config-india.json")) as f:
+            cfg = json.load(f)
+    except OSError:
+        pass
+    p = optbt.params(cfg, argparse.Namespace())
+    pulse = {r.get("day"): r for r in read("premarket-log.jsonl")}
+    out = []
+    for name in ("SENSEX", "NIFTY"):
+        t = optbt.today_plan(name, p)
+        est, k = t["premium"], t["kind"]
+        pl = pulse.get(str(t["day"]), {})
+        out.append({"index": name, "day": str(t["day"]), "direction": "PUTS" if k == "PE" else "CALLS",
+                    "contract": "%s %s %d %s" % (name, t["expiry"].strftime("%d %b").upper(), t["strike"], k),
+                    "premium": round(est, 1), "stop": round(est * (1 - p["stop"]), 1),
+                    "target": round(est * (1 + p["target"]), 1), "add": round(est * (1 + p["add_step"]), 1),
+                    "avg_stop": round(est * (1 + p["add_step"] / 2), 1), "spot": round(t["spot"], 1),
+                    "five_ago": round(t["five"], 1), "prev_close": round(t["prev"], 1), "lot": t["lot"],
+                    "pulse": pl.get("sentiment", "not logged"),
+                    "pulse_agrees": {True: "agrees", False: "disagrees"}.get(pl.get("agree"), "neutral")})
+    return out
+
+
+def cmd_export(args):
+    board, equity = versions_rows()
+    board += variants_rows()
+    board += simple_rows("sweep-forward.jsonl", "Sweep and reclaim", "r", "R", ["or-0.00", "pd-0.00"])
+    board += liquidity_rows()
+    board += momentum_rows()
+    desk = {"plan": plan_rows(), "scoreboard": board, "equity": equity, "trades": trades_rows(),
+            "exported": datetime.now().astimezone().isoformat(timespec="seconds")}
+    with open(os.path.abspath(__file__)) as f:
+        code = f.read()
+    desk["meta"] = [{"label": "dashboard.py", "value": code, "type": "code", "lang": "python"},
+                    {"label": "Inputs", "value": "the paper journal and the forward-test logs in ict/research (private)"}]
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT + ".part", "w") as f:
+        json.dump(desk, f, separators=(",", ":"))
+    os.replace(OUT + ".part", OUT)
+    best = max((r for r in board if r["group"] == "Fade versions"), key=lambda r: r["total"], default=None)
+    print("dashboard: %d strategies, %d trades, best fade version %s %+.0f -> %s" % (
+        len(board), len(desk["trades"]), best["name"] if best else "-", best["total"] if best else 0, OUT))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("export")
+    a = ap.parse_args(argv)
+    return {"export": cmd_export}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
