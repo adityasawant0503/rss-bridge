@@ -122,6 +122,8 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
 | 30 offline tests on hand-built sessions | `tests/test_mmxm.py`, run `python3 -m unittest discover -s ict-skills/tests` |
 | Infographic "MMXM Playbook" (private to Aditya) | https://claude.ai/artifact/KkvzwqyKSmzxB4qSWxwMMS |
 | Personal state (bias, plans, journal) | `ict/`, git-ignored |
+| "Quant Lab Live Desk" dashboard (private Data artifact, 10 Dec 2026): next plan, every strategy's record vs the capital bar, fade-version equity, trade log, and an "Add a strategy" form | https://claude.ai/artifact/8pQTeCeaW3qdJuoroaZgEx. Data: `dashboard.py export` → `ict/dashboard/desk.json`, uploaded as an asset; the 10:05 task (step 7b) refreshes it. Ideas saved on the page land in its store at `data/strategies/ideas` (status "new" until backtested). Page source copy: `ict/dashboard/index.html` |
+| "Nifty Quant Lab" (Aditya's learning toolkit: planner, pricer, hedging, VaR, pairs) | https://claude.ai/artifact/8NTssThZwDwuYki63hnQFu |
 
 Before this work, we reviewed `github.com/Jakeschincariol/day-trader-skill`: 11 MIT-licensed day-trading
 skills for US stocks, a read-only check found no risky code, and it isn't ICT. It was used as a
