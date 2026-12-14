@@ -52,6 +52,20 @@ def reading(pm, fade_side):
             "checklist": [[c.get("title", "")[:40], c.get("dir", "flat")] for c in cl], "fade_side": fade_side, "agree": agree}
 
 
+FRESH_FROM = "08:15"    # PulsEdge's first pre-market refresh of the day; an earlier write is the overnight relay's
+
+
+def staleness(r, today):
+    """Why a reading can't count as today's pre-market reading, or None if it can. A reading dated today but last
+    written before 08:15 IST (the overnight relay at 01:00, say) was built before Asia opened, so it doesn't count."""
+    if r["pm_date"] != str(today):
+        return "NOT TODAY'S"
+    upd = r.get("pm_updated") or ""
+    if upd[:10] == str(today) and upd[11:16] < FRESH_FROM:
+        return "NOT TODAY'S: last refreshed %s IST, before the pre-market run" % upd[11:16]
+    return None
+
+
 def fade_side_today(today):
     d = optbt.daily(optbt.load("^BSESN", "1d", max_age=3600))
     days = sorted(x for x in d if x < today) + [today]
@@ -71,9 +85,9 @@ def main(argv=None):
     today = mmxm.to_local(time.time(), "Asia/Kolkata").date()
     r = reading(pm, fade_side_today(today))
     r["day"] = str(today)
-    stale = r["pm_date"] != str(today)
+    stale = staleness(r, today)
     print("PulsEdge %s: %s (%d up, %d down, %d flat)%s | fade says %s | %s" % (
-        r["pm_date"], r["sentiment"], r["up"], r["down"], r["flat"], "  [NOT TODAY'S]" if stale else "",
+        r["pm_date"], r["sentiment"], r["up"], r["down"], r["flat"], "  [%s]" % stale if stale else "",
         "PUTS" if r["fade_side"] == "PE" else "CALLS",
         "agrees" if r["agree"] else "neutral" if r["agree"] is None else "disagrees"))
     if a.cmd == "log" and not stale:

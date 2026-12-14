@@ -26,6 +26,15 @@ class TestPulse(unittest.TestCase):
         self.assertIsNone(P.reading(dict(PM, sentiment="Neutral"), "PE")["agree"])
         self.assertEqual(P.lean("Bullish"), "bull")
 
+    def test_only_a_reading_written_this_morning_counts(self):
+        today = __import__("datetime").date(2026, 12, 11)
+        fresh = dict(P.reading(dict(PM, date="2026-12-11", updated="2026-12-11T10:01:58+05:30"), "PE"))
+        self.assertIsNone(P.staleness(fresh, today))
+        overnight = dict(fresh, pm_updated="2026-12-11T01:00:49+05:30")
+        self.assertIn("01:00", P.staleness(overnight, today))
+        old_day = dict(fresh, pm_date="2026-12-12", pm_updated="2026-12-12T12:20:05+05:30")
+        self.assertEqual(P.staleness(old_day, __import__("datetime").date(2026, 12, 14)), "NOT TODAY'S")
+
 
 if __name__ == "__main__":
     unittest.main()
