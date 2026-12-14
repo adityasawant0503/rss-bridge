@@ -1194,11 +1194,17 @@ EMOTIONS = ["calm", "anxious", "not-breathing", "heavy-breathing", "panic-bookin
             "waiting-for-expiry", "revenge", "fomo", "excited", "shivers"]
 
 
+def next_number(rows):
+    """The number for a new journal id: one past the highest used, so a removed row never causes a repeat."""
+    nums = [int(r["id"].rsplit("-", 1)[1]) for r in rows if str(r.get("id", "")).rsplit("-", 1)[-1].isdigit()]
+    return max(nums, default=0) + 1
+
+
 def cmd_journal(mkt, args):
     rows = read_journal()
     if args.action == "add":
         now = time.time()
-        r = {"id": "%s-%d" % (mkt.p["market"], len(rows) + 1), "market": mkt.p["market"], "day": args.day or str(mkt.trading_day(now)),
+        r = {"id": "%s-%d" % (mkt.p["market"], next_number(rows)), "market": mkt.p["market"], "day": args.day or str(mkt.trading_day(now)),
              "kz": args.kz or mkt.session_of(now), "symbol": args.symbol.upper(), "side": args.side, "entry": args.entry,
              "stop": args.stop, "orig_stop": args.stop, "qty": args.qty, "bias": args.bias_note, "setup": args.setup, "status": "open", "r": None,
              "contract": args.contract, "premium": args.premium,
@@ -1228,8 +1234,9 @@ def cmd_journal(mkt, args):
         print("journal: %s %s" % (r["id"], "closed %+.2fR" % r["r"] if r["status"] == "closed" else "stop now %.2f" % r["stop"]))
     elif args.action == "list":
         for r in rows[-20:]:
-            print("%s %s %-5s %-9s %-5s entry %.2f stop %.2f %s %s" % (
-                r["id"], r["day"], r.get("kz") or "", r["symbol"], r["side"], r["entry"], r["stop"],
+            print("%s %s %-5s %-9s %-5s entry %.2f stop %s %s %s" % (
+                r["id"], r["day"], r.get("kz") or "", r["symbol"], r["side"], r["entry"],
+                "none" if r.get("stop") is None else "%.2f" % r["stop"],
                 "%+.2fR" % r["r"] if r["r"] is not None else "OPEN", ",".join(r.get("emotions", []))))
     else:
         done = [r for r in rows if r.get("r") is not None]

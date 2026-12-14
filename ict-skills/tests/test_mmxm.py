@@ -382,6 +382,13 @@ class TestGateAndJournal(unittest.TestCase):
         self.assertAlmostEqual(r["r"], round(2.7 / 2.2, 2))                # R against the original stop
 
 
+class TestJournalIds(unittest.TestCase):
+    def test_new_id_is_past_the_highest_even_after_a_removed_row(self):
+        rows = [{"id": "india-%d" % n} for n in (1, 2, 4)]
+        self.assertEqual(IN.next_number(rows), 5)
+        self.assertEqual(IN.next_number([]), 1)
+
+
 class TestPersonalRules(unittest.TestCase):
     def setUp(self):
         self.cfg = dict(IN.DEFAULTS, account=1000000, risk_pct=1.0, profitable=True, index_only=True,
