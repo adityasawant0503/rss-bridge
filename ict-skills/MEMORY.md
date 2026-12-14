@@ -85,6 +85,13 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   `pulsedge/data/premarket.json` from a read-only clone and the 10:05 task logs it next to the fade's
   direction (`ict/research/premarket-log.jsonl`) to test later whether agreement days are better. It
   never changes the plan. Aditya's terminal links carry an owner pass: never store or repeat them.
+  **Stale panels (14 Dec):** PulsEdge's bot keeps itself going by booking its next run (a `next` job that
+  waits up to 5h40m), so after Friday night and over weekends it depends on GitHub cron, which for this
+  repo can skip days (no scheduled run at all from Sat 12 Dec 12:18 IST through Mon 14 Dec noon). A waiting job
+  can also die ("hosted runner lost communication", Fri 11 Dec 01:00 relay), which left Friday's 10:05 log
+  with the 01:00 IST write. Since then `pulse.py` treats anything written before 08:15 IST as NOT TODAY'S
+  and never logs it. When the panel is stale, check the repo's Actions runs (`gh api .../actions/runs`);
+  restarting is "Run workflow" on "PulsEdge news" (master), which is Aditya's call, not ours.
 - **Backup (14 Nov 2026):** `ict-india/backup.py push` mirrors `ict/journal.jsonl`, `config-india.json`,
   `research/` and `market/archive/` into Aditya's private repo `adityasawant0503/ict-research` (clone at
   `/home/user/ict-research`); the 10:05 task runs it daily. On a fresh machine run
