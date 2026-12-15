@@ -84,6 +84,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   16 Dec. 5m Aug-Dec about +0.45R on ~36 trades, but from Nov only about +0.1R: small samples, tracked.
   Plus **disc-box-half** (Aditya asked the same day; fixed 13:25 IST before its first run): half at the 75% target,
   half with the stop moved to entry and the previous high as target. Backtest about +0.07R a trade better.
+  And **disc-box-run / disc-box-add** (his 2025 habit: book a partial, trail a runner on the last 15 minutes' low,
+  optionally add once above the previous high; fixed 13:30 IST before the first run). Backtest: run +0.46R, add
+  +0.46R vs half +0.51R and plain +0.44R; the runner wins the big trend days but gives back on ordinary ones.
 - **PulsEdge link-up (13 Nov 2026):** Aditya keeps the PulsEdge terminal (their own repo
   `adityasawant0503/pulsedge`, public; GitHub Pages) open next to this chat. A "PulsEdge check before the
   plan" scheduled task (09:50 IST, weekdays) pushes its pre-market sentiment; `ict-india/pulse.py` reads

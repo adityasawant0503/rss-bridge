@@ -157,7 +157,7 @@ class TestDiscBoxHalf(unittest.TestCase):
     START = [(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 101, 101.5), (101.5, 104.5, 101.2, 104.2)]
 
     def walk(self, rest):
-        pts, entry, t, why = L.box_run(session(self.START + rest), 110, 100, half=True)
+        pts, entry, t, why = L.box_run(session(self.START + rest), 110, 100, "half")
         return round(pts, 6), why
 
     def test_second_half_reaches_the_previous_high(self):
@@ -182,9 +182,43 @@ class TestDiscBoxHalf(unittest.TestCase):
         days[date(2026, 1, 12)] = session([(105, 110, 100, 104)])
         days[date(2026, 1, 13)] = session([(103, 104, 102, 103), (104, 107, 104, 106.5), (106.5, 109, 106, 108.5),
                                            (108.5, 108.8, 105.5, 105.8), (105.8, 106, 102, 102.2), (102.2, 102.4, 99.8, 100.2)])
-        tr = L.box_day(days, date(2026, 1, 13), half=True)
+        tr = L.box_day(days, date(2026, 1, 13), style="half")
         self.assertEqual((tr["side"], tr["entry"], tr["exit"]), ("short", 105.8, "target+high"))
         self.assertAlmostEqual(tr["r"], 4.55 / 4.2, places=3)
+
+
+class TestDiscBoxRunner(unittest.TestCase):
+    """disc-box-run / -add: entry 104.2, stop 100, partial at 107.5, previous high 110, 15-minute trail."""
+    START = TestDiscBoxHalf.START
+    TRAIL = [(104.2, 108, 104, 107.8), (107.8, 109, 107, 108.8), (108.8, 109.5, 108, 109.2),
+             (109.2, 109.6, 108.5, 109), (109, 109.1, 106.5, 106.8)]
+    BREAK = [(104.2, 108, 104, 107.8), (107.8, 110.6, 107, 110.4), (110.4, 112, 110, 111.8), (111.8, 112.5, 111, 112),
+             (112, 112.2, 111.5, 112.1), (112.1, 113, 111.6, 112.8), (112.8, 112.9, 110.8, 111)]
+
+    def walk(self, rest, style):
+        pts, entry, t, why = L.box_run(session(self.START + rest), 110, 100, style)
+        return round(pts, 6), why
+
+    def test_runner_trails_under_the_last_three_lows(self):
+        # partial 3.3; the trail reaches 107 (lows 107, 108, 108.5) and the next bar takes it: (3.3 + 2.8) / 2
+        self.assertEqual(self.walk(self.TRAIL, "run"), (3.05, "target+trail"))
+        self.assertEqual(self.walk(self.TRAIL, "add"), (3.05, "target+trail"))     # never above 110: no add
+
+    def test_add_above_the_previous_high_rides_the_same_trail(self):
+        # out at 111: partial 3.3 + runner 6.8 (+ add 1.0 from 110)
+        self.assertEqual(self.walk(self.BREAK, "run"), (5.05, "target+trail"))
+        self.assertEqual(self.walk(self.BREAK, "add"), (5.55, "target+trail+add"))
+
+    def test_one_bar_through_both_levels_books_and_adds(self):
+        self.assertEqual(self.walk([(104.2, 110.5, 104, 110.2)], "add"), (4.75, "target+close+add"))
+
+    def test_stop_before_the_partial_takes_both_units(self):
+        self.assertEqual(self.walk([(104.2, 105, 99.5, 100)], "add"), (-4.2, "stop"))
+
+    def test_no_add_after_the_cutoff(self):
+        bars = session(self.START) + [(T(14, 0), 104.2, 108, 104, 107.8), (T(14, 35), 107.8, 110.6, 107, 110.4)]
+        pts, entry, t, why = L.box_run(bars, 110, 100, "add")
+        self.assertEqual((round(pts, 6), why), (round((3.3 + 6.2) / 2, 6), "target+close"))
 
 
 class TestDaily(unittest.TestCase):

@@ -54,7 +54,7 @@ previous range (the middle of the premium half). Out at the 15:15 close. R = poi
   Backtest (rules fixed before running): 5m Aug-Dec 2026, Nifty 9 trades +0.48R, Sensex 14 +0.41R, Bank Nifty 13
   about +0.45R; from Nov only about +0.1R (Nifty -0.22R on 3). Hourly bars are too coarse for the trigger (9-10
   trades in two years). Small samples from one season and a rule drawn from a winning day: tracked to see if it holds.
-disc-box-half (partial exit, Aditya 15 Dec 2026; fixed at 13:25 IST before the first run, forward from 16 Dec):
+disc-box-half (partial exit, Aditya 15 Dec 2026; fixed at 13:20 IST before the first run, forward from 16 Dec):
   the same entry and stop, the position in two equal halves. Half one books at the 75% target. Half two then moves
   its stop to the entry (from the next bar) and targets the previous high (the top of the range); otherwise out at
   15:15. Before the first target both halves share the stop at the previous low; when one bar reaches both targets,
@@ -62,6 +62,18 @@ disc-box-half (partial exit, Aditya 15 Dec 2026; fixed at 13:25 IST before the f
   Backtest (first run, 5m Aug-Dec 2026, same 36 trades): Nifty +0.03R a trade better than disc-box, Sensex +0.14R,
   Bank Nifty +0.02R (about +0.07R overall). Of 17 trades reaching the first target, half two then reached the
   previous high 10 times, was out at 15:15 6 times and came back to the entry once. Same small-sample caveat.
+disc-box-run and disc-box-add (Aditya 15 Dec 2026, from how he traded in 2025: book a partial, leave a runner,
+  sometimes add near the end when convinced; fixed at 13:30 IST before the first run, forward from 16 Dec). The same
+  entry and stop, two units. At the 75% target one unit books. The runner's stop moves to the entry, then after
+  every bar to the lowest low of the last three 5m bars (a 15-minute trail) if that is higher; no fixed target; out
+  at 15:15. disc-box-add also adds one unit the first time price trades above the previous high (at that high, or
+  the bar's open if above it), by 14:30 and only once the first unit has booked (so the runner's stop is at or
+  above the entry, as the journal gate asks); the add shares the runner's trailing stop. R = total points over the
+  units / (2 x the first risk), the same base as disc-box-half.
+  Backtest (first run, 5m Aug-Dec 2026, the same 36 trades, average R): disc-box +0.44, disc-box-half +0.51,
+  disc-box-run +0.46, disc-box-add +0.46. The runner made the biggest single days (Sensex 21 Oct: +2.92 plain,
+  +3.57 half, +3.96 run, +4.36 with the add) but gave more back on ordinary days than the fixed second target did.
+  The add fired 6 times and netted about zero (it helped on Sensex, hurt on Bank Nifty).
 
 Multi-day (daily closes, index level, no stop):
   spring-20 / spring-60: the day trades below the lowest low of the previous 20 / 60 sessions and closes back
@@ -101,7 +113,8 @@ DISCOUNT = [(trig, mode) for trig in ("half", "pdl") for mode in ("touch", "recl
 DISC_FROM = date(2026, 12, 4)                   # forward start of the bias + discount versions (rules fixed 3 Dec)
 DISC_LAST, DISC_EXIT = T(14, 0), T(15, 15)
 BOX_FROM = date(2026, 12, 16)                    # forward start of disc-box (rules fixed 15 Dec 2026, 13:15 IST)
-BOX = {"disc-box": False, "disc-box-half": True}  # version -> partial exit (disc-box-half fixed 15 Dec, 13:25 IST)
+BOX = {"disc-box": "plain", "disc-box-half": "half", "disc-box-run": "run", "disc-box-add": "add"}  # version -> exits
+ADD_LAST = T(14, 30)                             # disc-box-add: last time to add above the previous high
 HOLD = 10
 FORWARD_START = date(2026, 11, 27)
 OR_END, LAST_ENTRY, EXIT_BAR = T(9, 30), T(11, 25), T(15, 10)
@@ -341,10 +354,10 @@ def disc_day(days, d, trig, mode, vix_up=False):
             "exit": "target" if pts >= (tgt - entry) - 1e-9 else ("stop" if pts <= (stop - entry) + 1e-9 else "close")}
 
 
-def box_run(bars, H, L, half=False):
+def box_run(bars, H, L, style="plain"):
     """disc-box for a long (mirror the bars for a short): (points made, entry, entry bar time, exit) or None.
-    half=True is disc-box-half: points are the average of two halves (one at the 75% target, one with its stop at the
-    entry from the next bar and its target at H).
+    style "half" is disc-box-half: points are the average of two halves (one at the 75% target, one with its stop at
+    the entry from the next bar and its target at H). "run" and "add": see runner_walk.
     H, L = the previous session's high/low. Discount = below EQ by 14:00; the low bar is the lowest-low bar since;
     entry = the first close above the low bar's high while still below EQ; no trade if the previous low trades first
     or the first such close is above EQ. Stop L, target L + 0.75 x range, stop first inside a bar, out at 15:15."""
@@ -367,6 +380,10 @@ def box_run(bars, H, L, half=False):
     if j is None:
         return None
     entry, last, t_in = bars[j][4], bars[j][4], bars[j][0]
+    if style in ("run", "add"):
+        pts, why = runner_walk(bars, j, entry, L, tgt, H, style == "add")
+        return pts, entry, t_in, why
+    half = style == "half"
     first = None                                  # points booked by half one, once the 75% target is hit
     for t, o, h, l, c in bars[j + 1:]:
         if t > DISC_EXIT:
@@ -391,8 +408,41 @@ def box_run(bars, H, L, half=False):
     return last - entry, entry, t_in, "close"
 
 
-def box_day(days, d, vix_up=False, half=False):
-    """The day's disc-box (half=True: disc-box-half) trade as a dict, {"skip": ...} on a news day, or None.
+def runner_walk(bars, j, entry, L, tgt, H, add):
+    """disc-box-run / disc-box-add after the entry bar j: (points per first unit, exit). Two units share the stop L
+    until the 75% target books one; the runner's stop then moves to the entry and after each bar to the lowest low of
+    the last three bars if higher. add=True buys one more unit the first time price trades above H (at H, or the
+    open if above it), by ADD_LAST and only after the first unit booked; it shares the runner's stop. Stop first
+    inside a bar; out at 15:15. Points = total over the units / 2."""
+    first, stop, add_px, lows, last = None, L, None, [], bars[j][4]
+    tag = lambda: "+add" if add_px is not None else ""
+    for t, o, h, l, c in bars[j + 1:]:
+        if t > DISC_EXIT:
+            break
+        if first is None:
+            if l <= L:
+                return L - entry, "stop"
+            if h >= tgt:
+                first, stop = tgt - entry, entry
+                if add and h >= H and t <= ADD_LAST:
+                    add_px = max(o, H)
+        else:
+            if l <= stop:
+                pts = first + stop - entry + (stop - add_px if add_px is not None else 0)
+                return pts / 2, "target+trail" + tag()
+            if add and add_px is None and h >= H and t <= ADD_LAST:
+                add_px = max(o, H)
+        lows.append(l)
+        last = c
+        if first is not None:
+            stop = max(stop, min(lows[-3:]))
+    if first is None:
+        return last - entry, "close"
+    return (first + last - entry + (last - add_px if add_px is not None else 0)) / 2, "target+close" + tag()
+
+
+def box_day(days, d, vix_up=False, style="plain"):
+    """The day's disc-box trade (style: see BOX) as a dict, {"skip": ...} on a news day, or None.
     Bias and range as disc_day."""
     keys = list(days)
     k = keys.index(d)
@@ -406,7 +456,7 @@ def box_day(days, d, vix_up=False, half=False):
         return {"skip": "news"}
     if H <= L:
         return None
-    got = box_run(bars, H, L, half) if direction > 0 else box_run(flip(bars), -L, -H, half)
+    got = box_run(bars, H, L, style) if direction > 0 else box_run(flip(bars), -L, -H, style)
     if not got:
         return None
     pts, entry, t, why = got
@@ -516,10 +566,10 @@ def cmd_backtest(args):
                 if tr and "r" in tr:
                     (before if d < split else after).append(tr)
             print("%-9s %-18s before Nov: %s | Nov on: %s" % (name, dname(trig, mode), stats(before), stats(after)))
-        for v, half in BOX.items():
+        for v, style in BOX.items():
             before, after = [], []
             for d in days:
-                tr = box_day(days, d, jumps.get(d, False), half)
+                tr = box_day(days, d, jumps.get(d, False), style)
                 if tr and "r" in tr:
                     (before if d < split else after).append(tr)
             print("%-9s %-18s before Nov: %s | Nov on: %s" % (name, v, stats(before), stats(after)))
@@ -577,12 +627,12 @@ def cmd_score(args):
                 row.setdefault("entry_time", "-")
                 row.setdefault("stop", 0.0)
                 new.append(row)
-        for v, half in BOX.items():
+        for v, style in BOX.items():
             for d in days5:
                 key = (str(d), name, v)
                 if d < max(since, BOX_FROM) or d >= today or key in done:
                     continue
-                tr = box_day(days5, d, jumps.get(d, False), half)
+                tr = box_day(days5, d, jumps.get(d, False), style)
                 row = {"day": str(d), "index": name, "version": v}
                 row.update(tr if tr and "r" in tr else {"side": None, "r": None, "exit": (tr or {}).get("skip", "no trade")})
                 row.setdefault("entry_time", "-")
