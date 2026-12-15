@@ -68,5 +68,18 @@ class TestTrades(unittest.TestCase):
         self.assertEqual(out["india-3"]["pnl"], 2613)
 
 
+class TestQuantLabCopy(unittest.TestCase):
+    def test_paper_only_drops_real_money_rows_and_meta(self):
+        desk = {"plan": [{"index": "NIFTY"}], "scoreboard": [{"name": "V1"}], "equity": [{"cum": 1}],
+                "trades": [{"id": "a", "money": "real"}, {"id": "b", "money": "paper"}],
+                "exported": "2026-12-15T10:05:00+05:30", "meta": [{"label": "dashboard.py"}]}
+        out = D.paper_only(desk)
+        self.assertEqual([t["id"] for t in out["trades"]], ["b"])
+        self.assertNotIn("meta", out)
+        self.assertEqual(out["plan"], desk["plan"])
+        self.assertEqual(out["scoreboard"], desk["scoreboard"])
+        self.assertEqual(out["exported"], desk["exported"])
+
+
 if __name__ == "__main__":
     unittest.main()

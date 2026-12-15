@@ -7,6 +7,10 @@ dashboard and points its datasets at it. The file holds results and P&L, so it i
 (git-ignored) and never to this repo.
 
   python3 dashboard.py export            # write ict/dashboard/desk.json and print a one-line summary
+
+`export` also writes ict/dashboard/quantlab-desk.json for the Live Desk tab of the Nifty Quant Lab page: the same
+desk with paper trades only (no real-money rows, no meta). The Quant Lab can be shared by link; real-money
+trades stay on the private Live Desk.
 """
 import argparse
 import collections
@@ -22,6 +26,7 @@ import optbt     # noqa: E402
 
 RESEARCH = os.path.join(mmxm.STATE_DIR, "research")
 OUT = os.path.join(mmxm.STATE_DIR, "dashboard", "desk.json")
+QL_OUT = os.path.join(mmxm.STATE_DIR, "dashboard", "quantlab-desk.json")
 FORWARD_START = "2026-11-26"            # versions.py: the forward record counts from here
 CAPITAL = 100000                        # paper account
 BAR = {"trades": 30, "pf": 1.3, "dd": -0.20 * CAPITAL}
@@ -220,6 +225,19 @@ def plan_rows():
     return out
 
 
+def paper_only(desk):
+    """The Quant Lab copy of the desk: plan, scoreboard and equity as they are, paper trades only, no meta."""
+    return {"plan": desk["plan"], "scoreboard": desk["scoreboard"], "equity": desk["equity"],
+            "trades": [t for t in desk["trades"] if t.get("money") != "real"], "exported": desk["exported"]}
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".part", "w") as f:
+        json.dump(obj, f, separators=(",", ":"))
+    os.replace(path + ".part", path)
+
+
 def cmd_export(args):
     board, equity = versions_rows()
     board += variants_rows()
@@ -232,10 +250,8 @@ def cmd_export(args):
         code = f.read()
     desk["meta"] = [{"label": "dashboard.py", "value": code, "type": "code", "lang": "python"},
                     {"label": "Inputs", "value": "the paper journal and the forward-test logs in ict/research (private)"}]
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT + ".part", "w") as f:
-        json.dump(desk, f, separators=(",", ":"))
-    os.replace(OUT + ".part", OUT)
+    write(OUT, desk)
+    write(QL_OUT, paper_only(desk))
     best = max((r for r in board if r["group"] == "Fade versions"), key=lambda r: r["total"], default=None)
     print("dashboard: %d strategies, %d trades, best fade version %s %+.0f -> %s" % (
         len(board), len(desk["trades"]), best["name"] if best else "-", best["total"] if best else 0, OUT))
