@@ -382,6 +382,14 @@ class TestGateAndJournal(unittest.TestCase):
         self.assertAlmostEqual(r["r"], round(2.7 / 2.2, 2))                # R against the original stop
 
 
+class TestJournalResultText(unittest.TestCase):
+    def test_closed_trade_without_a_stop_is_not_shown_as_open(self):
+        self.assertEqual(IN.result_text({"r": 0.5, "status": "closed"}), "+0.50R")
+        self.assertEqual(IN.result_text({"r": None, "status": "closed", "pnl": 2164.5}), "closed +2164.50")
+        self.assertEqual(IN.result_text({"r": None, "status": "closed"}), "closed")
+        self.assertEqual(IN.result_text({"r": None, "status": "open"}), "OPEN")
+
+
 class TestJournalIds(unittest.TestCase):
     def test_new_id_is_past_the_highest_even_after_a_removed_row(self):
         rows = [{"id": "india-%d" % n} for n in (1, 2, 4)]

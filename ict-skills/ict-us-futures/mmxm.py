@@ -1194,6 +1194,16 @@ EMOTIONS = ["calm", "anxious", "not-breathing", "heavy-breathing", "panic-bookin
             "waiting-for-expiry", "revenge", "fomo", "excited", "shivers"]
 
 
+def result_text(r):
+    """How `journal list` shows a trade's result: R when it has one; a closed trade with no stop (a real one)
+    shows "closed" and its rupee P&L instead of looking open."""
+    if r.get("r") is not None:
+        return "%+.2fR" % r["r"]
+    if r.get("status") == "closed":
+        return "closed" + ("" if r.get("pnl") is None else " %+.2f" % r["pnl"])
+    return "OPEN"
+
+
 def next_number(rows):
     """The number for a new journal id: one past the highest used, so a removed row never causes a repeat."""
     nums = [int(r["id"].rsplit("-", 1)[1]) for r in rows if str(r.get("id", "")).rsplit("-", 1)[-1].isdigit()]
@@ -1237,7 +1247,7 @@ def cmd_journal(mkt, args):
             print("%s %s %-5s %-9s %-5s entry %.2f stop %s %s %s" % (
                 r["id"], r["day"], r.get("kz") or "", r["symbol"], r["side"], r["entry"],
                 "none" if r.get("stop") is None else "%.2f" % r["stop"],
-                "%+.2fR" % r["r"] if r["r"] is not None else "OPEN", ",".join(r.get("emotions", []))))
+                result_text(r), ",".join(r.get("emotions", []))))
     else:
         done = [r for r in rows if r.get("r") is not None]
         if not done:
