@@ -79,6 +79,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   Added 3 Dec (Aditya's discretionary real trade that day): **bias + discount** versions `disc-half/pdl-touch/reclaim`
   (fade bias; price against it into the previous day's discount/premium; trade back toward EQ / the previous high;
   news days skipped), forward from 4 Dec. Backtest ~0R at best (reclaim), touch entries lose.
+  Added 15 Dec (from Aditya's chart box that day): **disc-box** (higher low inside the discount, stop the previous
+  low, target the previous range's 75% level, out 15:15), fixed at 13:15 IST before the first run, forward from
+  16 Dec. 5m Aug-Dec about +0.45R on ~36 trades, but from Nov only about +0.1R: small samples, tracked.
 - **PulsEdge link-up (13 Nov 2026):** Aditya keeps the PulsEdge terminal (their own repo
   `adityasawant0503/pulsedge`, public; GitHub Pages) open next to this chat. A "PulsEdge check before the
   plan" scheduled task (09:50 IST, weekdays) pushes its pre-market sentiment; `ict-india/pulse.py` reads

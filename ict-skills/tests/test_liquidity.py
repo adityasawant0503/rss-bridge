@@ -111,6 +111,47 @@ class TestDiscount(unittest.TestCase):
         self.assertEqual(L.disc_day(days, date(2026, 1, 13), "half", "touch", vix_up=True), {"skip": "news"})
 
 
+class TestDiscBox(unittest.TestCase):
+    """disc-box: previous range 100-110 (EQ 105, target 107.5 = the 75% level, stop 100)."""
+    def test_higher_low_in_discount_enters_and_reaches_the_75_percent_level(self):
+        bars = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 101, 101.5),
+                        (101.5, 104.5, 101.2, 104.2), (104.2, 108, 104, 107.8)])
+        pts, entry, t = L.box_run(bars, 110, 100)
+        self.assertEqual((round(pts, 6), entry, t), (3.3, 104.2, bars[3][0]))
+
+    def test_previous_low_first_means_no_trade(self):
+        bars = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 99.9, 101.5),
+                        (101.5, 104.5, 101.2, 104.2), (104.2, 108, 104, 107.8)])
+        self.assertIsNone(L.box_run(bars, 110, 100))
+
+    def test_first_higher_low_close_above_eq_is_left_to_the_reclaim_version(self):
+        bars = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 106.8, 103.2, 106.5),
+                        (106.5, 108, 106, 107.8)])
+        self.assertIsNone(L.box_run(bars, 110, 100))
+
+    def test_day_takes_the_fade_bias_and_reports_entry_stop_and_target(self):
+        days = {}
+        for k, c in enumerate([120, 118, 116, 114, 112]):
+            days[date(2026, 1, 5 + k)] = session([(c, c + 1, c - 1, c)] * 3)
+        days[date(2026, 1, 12)] = session([(105, 110, 100, 106)])
+        days[date(2026, 1, 13)] = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 101, 101.5),
+                                           (101.5, 104.5, 101.2, 104.2), (104.2, 108, 104, 107.8)])
+        tr = L.box_day(days, date(2026, 1, 13))
+        self.assertEqual((tr["side"], tr["entry"], tr["stop"], tr["target"], tr["exit"]), ("long", 104.2, 100, 107.5, "target"))
+        self.assertAlmostEqual(tr["r"], 0.786, places=3)
+        self.assertEqual(L.box_day(days, date(2026, 1, 13), vix_up=True), {"skip": "news"})
+
+    def test_short_is_the_mirror(self):
+        days = {}
+        for k, c in enumerate([88, 90, 92, 94, 96]):
+            days[date(2026, 1, 5 + k)] = session([(c, c + 1, c - 1, c)] * 3)
+        days[date(2026, 1, 12)] = session([(105, 110, 100, 104)])       # 5-day rise: bearish bias
+        days[date(2026, 1, 13)] = session([(103, 104, 102, 103), (104, 107, 104, 106.5), (106.5, 109, 106, 108.5),
+                                           (108.5, 108.8, 105.5, 105.8), (105.8, 106, 102, 102.2)])
+        tr = L.box_day(days, date(2026, 1, 13))
+        self.assertEqual((tr["side"], tr["entry"], tr["stop"], tr["target"], tr["exit"]), ("short", 105.8, 110, 102.5, "target"))
+
+
 class TestDaily(unittest.TestCase):
     def bars(self, last):
         d0 = date(2026, 1, 1)
