@@ -14,6 +14,15 @@ UP_THEN_DIP = [(99, 117, 116), (106, 112, 107), (106, 145, 144), (130, 160, 150)
 UP_AND_FADE = [(99, 117, 116), (101, 104, 102), (90, 95, 91)]                          # add, then back down
 
 
+class TestPulseAgreement(unittest.TestCase):
+    def test_each_index_is_checked_against_its_own_fade(self):
+        self.assertTrue(V.pulse_agrees("bear", "PE"))       # Sensex puts on a bearish reading
+        self.assertFalse(V.pulse_agrees("bear", "CE"))      # Nifty calls the same day: no E4 trade
+        self.assertTrue(V.pulse_agrees("bull", "CE"))
+        self.assertFalse(V.pulse_agrees("neutral", "PE"))
+        self.assertFalse(V.pulse_agrees(None, "PE"))
+
+
 class TestExits(unittest.TestCase):
     def test_pyramid_avg_is_stopped_at_the_average(self):
         pts, fills = V.run_exit("V1 pyramid-avg", 100.0, UP_THEN_DIP)

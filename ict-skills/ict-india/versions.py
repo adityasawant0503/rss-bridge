@@ -117,15 +117,22 @@ def option_path(bars, row, K, kind, exp):
     return P0, path
 
 
-def pulse_agree():
+def pulse_lean():
+    """Day -> the PulsEdge reading's lean ("bear", "bull" or "neutral"). The log's own "agree" is against the
+    Sensex fade only, so E4 checks each index's fade against the lean itself (they split on 19 Nov and 15 Dec)."""
     out = {}
     if os.path.exists(PULSE_LOG):
         with open(PULSE_LOG) as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
-                    out[r["day"]] = r.get("agree")
+                    out[r["day"]] = r.get("lean")
     return out
+
+
+def pulse_agrees(lean, fade):
+    """True when a bearish reading meets a puts fade or a bullish one a calls fade."""
+    return lean in ("bear", "bull") and (lean == "bear") == (fade == "PE")
 
 
 def read_log():
@@ -139,7 +146,7 @@ def cmd_score(args):
     since = date.fromisoformat(args.since)
     today = mmxm.to_local(time.time(), "Asia/Kolkata").date()
     done = {(r["day"], r["index"]) for r in read_log()}
-    agree = pulse_agree()
+    lean = pulse_lean()
     new = []
     for name, ix in INDICES.items():
         d = optbt.daily(optbt.load(ix["yahoo"], "1d", max_age=6 * 3600))
@@ -201,7 +208,7 @@ def cmd_score(args):
                 r3 = res if turn == fade else trade(turn, atm, ["V3 plain"])
                 if "V3 plain" in r3:
                     rec["results"]["E3 turn-short"] = r3["V3 plain"]
-            if agree.get(str(day)) is True and "V3 plain" in res:
+            if pulse_agrees(lean.get(str(day)), fade) and "V3 plain" in res:
                 rec["results"]["E4 fade-pulse"] = res["V3 plain"]
             new.append(rec)
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
