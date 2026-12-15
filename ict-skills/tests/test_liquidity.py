@@ -116,8 +116,8 @@ class TestDiscBox(unittest.TestCase):
     def test_higher_low_in_discount_enters_and_reaches_the_75_percent_level(self):
         bars = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 101, 101.5),
                         (101.5, 104.5, 101.2, 104.2), (104.2, 108, 104, 107.8)])
-        pts, entry, t = L.box_run(bars, 110, 100)
-        self.assertEqual((round(pts, 6), entry, t), (3.3, 104.2, bars[3][0]))
+        pts, entry, t, why = L.box_run(bars, 110, 100)
+        self.assertEqual((round(pts, 6), entry, t, why), (3.3, 104.2, bars[3][0], "target"))
 
     def test_previous_low_first_means_no_trade(self):
         bars = session([(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 99.9, 101.5),
@@ -150,6 +150,41 @@ class TestDiscBox(unittest.TestCase):
                                            (108.5, 108.8, 105.5, 105.8), (105.8, 106, 102, 102.2)])
         tr = L.box_day(days, date(2026, 1, 13))
         self.assertEqual((tr["side"], tr["entry"], tr["stop"], tr["target"], tr["exit"]), ("short", 105.8, 110, 102.5, "target"))
+
+
+class TestDiscBoxHalf(unittest.TestCase):
+    """disc-box-half: entry 104.2, stop 100, first target 107.5, second target the previous high 110."""
+    START = [(107, 108, 106, 107), (106, 106, 103, 103.5), (103.5, 104, 101, 101.5), (101.5, 104.5, 101.2, 104.2)]
+
+    def walk(self, rest):
+        pts, entry, t, why = L.box_run(session(self.START + rest), 110, 100, half=True)
+        return round(pts, 6), why
+
+    def test_second_half_reaches_the_previous_high(self):
+        self.assertEqual(self.walk([(104.2, 108, 104, 107.8), (107.8, 110.5, 107, 110.2)]), (4.55, "target+high"))
+
+    def test_second_half_back_to_entry_is_break_even(self):
+        self.assertEqual(self.walk([(104.2, 108, 104, 107.8), (107.8, 108, 104.1, 104.5)]), (1.65, "target+breakeven"))
+
+    def test_second_half_out_at_the_close(self):
+        self.assertEqual(self.walk([(104.2, 108, 104, 107.8), (107.8, 109, 106, 108.5)]), (3.8, "target+close"))
+
+    def test_one_bar_through_both_targets_books_both(self):
+        self.assertEqual(self.walk([(104.2, 110.5, 104, 110)]), (4.55, "target+high"))
+
+    def test_stop_before_the_first_target_takes_both_halves(self):
+        self.assertEqual(self.walk([(104.2, 105, 99.5, 100)]), (-4.2, "stop"))
+
+    def test_short_mirror_reaches_the_previous_low(self):
+        days = {}
+        for k, c in enumerate([88, 90, 92, 94, 96]):
+            days[date(2026, 1, 5 + k)] = session([(c, c + 1, c - 1, c)] * 3)
+        days[date(2026, 1, 12)] = session([(105, 110, 100, 104)])
+        days[date(2026, 1, 13)] = session([(103, 104, 102, 103), (104, 107, 104, 106.5), (106.5, 109, 106, 108.5),
+                                           (108.5, 108.8, 105.5, 105.8), (105.8, 106, 102, 102.2), (102.2, 102.4, 99.8, 100.2)])
+        tr = L.box_day(days, date(2026, 1, 13), half=True)
+        self.assertEqual((tr["side"], tr["entry"], tr["exit"]), ("short", 105.8, "target+high"))
+        self.assertAlmostEqual(tr["r"], 4.55 / 4.2, places=3)
 
 
 class TestDaily(unittest.TestCase):

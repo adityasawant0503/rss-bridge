@@ -49,6 +49,7 @@ RULES = {
     "disc-pdl-touch": "Bias + discount: at yesterday's low/high, target the midpoint",
     "disc-pdl-reclaim": "Bias + discount: yesterday's low/high, on a 5m reclaim",
     "disc-box": "Bias + discount: a 5m higher low inside the discount, stop yesterday's low/high, target its 75% level",
+    "disc-box-half": "disc-box with a partial exit: half at the 75% level, half to yesterday's high/low with the stop at entry",
     "spring-20": "Wyckoff spring: close back above a swept 20-session low, hold 10 sessions",
     "spring-60": "Wyckoff spring: close back above a swept 60-session low, hold 10 sessions",
     "upthrust-20": "Wyckoff upthrust: close back below a swept 20-session high in a tight range, hold 10 sessions",
