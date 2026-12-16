@@ -163,6 +163,9 @@ def cmd_today(args):
     today = mmxm.to_local(time.time(), "Asia/Kolkata").date()
     for name, ix in INDICES.items():
         d = optbt.daily(optbt.load(ix["yahoo"], "1d", max_age=600))
+        # Yahoo's daily bars can lag a day: fill a missing session from the 5m bars first, as optbt's plan does,
+        # or the fade compares the wrong closes (Sensex 16 Dec 2026 showed PUTS while the plan said CALLS)
+        optbt.fill_missing_days(d, optbt.load(ix["yahoo"], "5m", max_age=600), today)
         days = sorted(x for x in d if x <= today)
         if days[-1] != today:
             print("%s: no bars for today yet" % name)

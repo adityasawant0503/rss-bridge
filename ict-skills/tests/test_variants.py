@@ -1,8 +1,11 @@
 """Offline tests for variants.py: which version trades, and how a trade is scored."""
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import unittest
+from unittest import mock
 from datetime import date, datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +53,21 @@ class TestVariants(unittest.TestCase):
         m = V.model_result(bars, "PE", 24950, date(2026, 11, 23), 0.12)
         self.assertEqual(m[2], "target")
         self.assertIsNone(V.model_result(bars[:10], "PE", 24950, date(2026, 11, 23), 0.12))   # data ends before 10:15
+
+
+class TestToday(unittest.TestCase):
+    def test_a_session_the_daily_series_lacks_is_filled_from_5m_bars(self):
+        """Yahoo's daily bars lacked 15 Dec 2026 at 10:05 on the 16th: the fade must compare 15 Dec with 9 Dec, not 14 with 8."""
+        closes = {7: 100, 8: 100, 9: 110, 10: 105, 11: 105, 14: 108}        # 14 > 8 would say PUTS; 15 (104) < 9 says CALLS
+        d1 = [(datetime(2026, 12, k, 9, 15), c, c, c, c) for k, c in closes.items()] + [(datetime(2026, 12, 16, 9, 15), 103, 103, 103, 103)]
+        m5 = [(datetime(2026, 12, 15, 9, 15) + timedelta(minutes=5 * j), 105, 106, 103, 104) for j in range(70)]
+        load = lambda symbol, interval, *a, **k: d1 if interval == "1d" else m5
+        out = io.StringIO()
+        with mock.patch.object(V.optbt, "load", load), \
+                mock.patch.object(V.mmxm, "to_local", lambda *a: datetime(2026, 12, 16, 10, 5)), contextlib.redirect_stdout(out):
+            V.cmd_today(None)
+        self.assertIn("fade buys CALLS", out.getvalue())
+        self.assertNotIn("fade buys PUTS", out.getvalue())
 
 
 if __name__ == "__main__":
