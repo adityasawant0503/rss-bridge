@@ -68,6 +68,13 @@ def staleness(r, today):
 
 def fade_side_today(today):
     d = optbt.daily(optbt.load("^BSESN", "1d", max_age=3600))
+    return fade_side(d, optbt.load("^BSESN", "5m", max_age=3600), today)
+
+
+def fade_side(d, intraday, today):
+    """The Sensex fade's side for `today`, worked out as optbt's plan does: a session the daily series lacks yet
+    (Yahoo's daily bars can lag a day) is filled from the 5-minute bars first, or the move is a day stale."""
+    optbt.fill_missing_days(d, intraday, today)
     days = sorted(x for x in d if x < today) + [today]
     return optbt.bias_for(days, d, len(days) - 1, "fade")
 

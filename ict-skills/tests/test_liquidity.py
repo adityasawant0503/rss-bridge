@@ -111,6 +111,21 @@ class TestDiscount(unittest.TestCase):
         self.assertEqual(L.disc_day(days, date(2026, 1, 13), "half", "touch", vix_up=True), {"skip": "news"})
 
 
+class TestLoadDays(unittest.TestCase):
+    def test_a_1530_print_is_not_a_bar(self):
+        import calendar, datetime as dt, json, tempfile
+        from unittest import mock
+        start = calendar.timegm(dt.datetime(2026, 12, 15, 3, 45).timetuple())      # 09:15 IST
+        raw = [[start + 300 * k, 100, 101, 99, 100, 0] for k in range(75)]          # 09:15 to 15:25
+        raw.append([start + 300 * 75, 90, 90, 90, 90, 0])                           # the 15:30 print
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump({"bars": raw}, f)
+        with mock.patch.object(L.optbt, "archive_name", return_value=f.name):
+            b = L.load_days("^NSEI", 5)[dt.date(2026, 12, 15)]
+        os.unlink(f.name)
+        self.assertEqual((len(b), b[-1][0], min(x[3] for x in b), b[-1][4]), (75, dt.time(15, 25), 99, 100))
+
+
 class TestDiscBox(unittest.TestCase):
     """disc-box: previous range 100-110 (EQ 105, target 107.5 = the 75% level, stop 100)."""
     def test_higher_low_in_discount_enters_and_reaches_the_75_percent_level(self):

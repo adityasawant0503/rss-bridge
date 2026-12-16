@@ -36,5 +36,17 @@ class TestPulse(unittest.TestCase):
         self.assertEqual(P.staleness(old_day, __import__("datetime").date(2026, 12, 14)), "NOT TODAY'S")
 
 
+class TestFadeSide(unittest.TestCase):
+    def test_a_session_the_daily_series_lacks_is_filled_from_5m_bars(self):
+        import datetime as dt
+        days = [dt.date(2026, 12, d) for d in (7, 8, 9, 10, 11, 14)]
+        closes = [84478, 84407, 84512, 83840, 84605, 84602]           # 14 Dec above 8 Dec: a stale read says PUTS
+        d = {day: (None, c, c, c, c) for day, c in zip(days, closes)}
+        t0 = dt.datetime(2026, 12, 15, 9, 15)
+        bars = [(t0 + dt.timedelta(minutes=5 * k), 84500, 84510, 84480, 84489) for k in range(20)]
+        self.assertEqual(P.fade_side(d, bars, dt.date(2026, 12, 16)), "CE")   # 15 Dec 84,489 below 9 Dec 84,512
+        self.assertEqual(d[dt.date(2026, 12, 15)][4], 84489)
+
+
 if __name__ == "__main__":
     unittest.main()

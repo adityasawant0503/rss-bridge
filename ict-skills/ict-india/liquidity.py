@@ -133,6 +133,8 @@ def load_days(symbol, tf):
     days = collections.OrderedDict()
     for t, o, h, l, c, v in raw:
         lt = mmxm.to_local(t, "Asia/Kolkata")
+        if lt.hour * 60 + lt.minute >= 930:       # a 15:30 print is the closing figure, not a traded bar, and can
+            continue                              # be a bad tick (Nifty 15 Dec 2026: 25,791 after a 25,940 close)
         m = (lt.hour * 60 + lt.minute - 555) // tf * tf + 555
         key = T(m // 60, m % 60)
         b = days.setdefault(lt.date(), [])
