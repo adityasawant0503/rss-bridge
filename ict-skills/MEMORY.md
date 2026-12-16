@@ -14,6 +14,9 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   and `NIFTY`, pushes the paper plan and runs `optbt.py archive`. Aditya sends chart screenshots at 10:15
   and at the close; Claude reads the levels off them and logs paper trades with `mmxm.py journal`
   (git-ignored `ict/journal.jsonl`), tagging rule breaks and feelings.
+  **Discipline count (Aditya, 16 Dec 2026):** every real-money row gets `discipline.breaks` from
+  `no_stop_order`, `held_past_stop` (stop discipline) and `off_plan` (system discipline); count them in each
+  Friday summary and the 18 Dec review (definitions in `ict/research/notes.md`; counts stay out of this repo).
   **Entry convention (Aditya, 2 Dec 2026):** log the entry Aditya marks on the chart (e.g. a line on the 10:15
   candle) and the stop/target he actually trades (usually the pushed levels), not a pixel-read candle open.
   Don't close a trade he says is still open. After his 10:15 screenshot, reply at once with the levels computed from his real
