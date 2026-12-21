@@ -17,6 +17,10 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   **Discipline count (Aditya, 16 Dec 2026):** every real-money row gets `discipline.breaks` from
   `no_stop_order`, `held_past_stop` (stop discipline) and `off_plan` (system discipline); count them in each
   Friday summary and the 18 Dec review (definitions in `ict/research/notes.md`; counts stay out of this repo).
+  **Real-money lessons (Aditya, 21 Dec 2026):** after a real-money loss he couldn't bring himself to book (held
+  past the stop and carried for days), he asked for the takeaways and his state of mind to be kept. They are in
+  the private, backed-up `ict/research/real-money-lessons.md` (totals only, no names). Read it whenever he talks
+  about a real-money trade, and with the discipline counts each Friday. Add to it rather than rewrite it.
   **Entry convention (Aditya, 2 Dec 2026):** log the entry Aditya marks on the chart (e.g. a line on the 10:15
   candle) and the stop/target he actually trades (usually the pushed levels), not a pixel-read candle open.
   Don't close a trade he says is still open. After his 10:15 screenshot, reply at once with the levels computed from his real
