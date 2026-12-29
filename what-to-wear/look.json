@@ -1,0 +1,67 @@
+{
+ "level": 3,
+ "use": "personal",
+ "core": "Which clothes to wear today for the weather here, when to wear each item, and Too cold / Too warm buttons that tune it",
+ "asked": "Storybook style: big, colorful, detailed drawn clothes hanging on a rail, on deep teal. No icons.",
+ "theme": true,
+ "build": "weather",
+ "things": [
+  "clothes rail",
+  "wooden hangers",
+  "knitted sweater",
+  "raincoat with toggles",
+  "striped scarf",
+  "jeans with stitching"
+ ],
+ "ideas": [
+  {
+   "name": "Storybook rail",
+   "body": "a wooden rail across the widget with big drawn garments in mustard, coral, sky and cream",
+   "holds": "each garment on the rail is an item to wear now, its hours stand under it",
+   "detail": "no faces, no room, no icons",
+   "own": true,
+   "ground": "#0B4A4F, #F6C453, #F0705A, #FFF3DC; dark #07363A",
+   "type": "rounded",
+   "rows": "garment over its name and its hours",
+   "fit": 5,
+   "calm": false
+  },
+  {
+   "name": "Paper doll",
+   "body": "clothes laid flat as cut-outs with paper tabs on coral",
+   "holds": "the tabs hold the hours",
+   "detail": "no doll",
+   "own": false,
+   "ground": "#C8432F, #FFF3DC, #1F2A44; dark #7E2A1E",
+   "type": "rounded",
+   "rows": "cut-out left, words right",
+   "fit": 3,
+   "calm": false
+  },
+  {
+   "name": "Washing line",
+   "body": "a rope in the sky with clothes by the hour from morning to night",
+   "holds": "place on the line is the hour",
+   "detail": "no scenery",
+   "own": false,
+   "ground": "#1F5FA8, #FFFFFF, #F6C453; dark #123A68",
+   "type": "rounded",
+   "rows": "clothes in time order",
+   "fit": 4,
+   "calm": false
+  },
+  {
+   "name": "Plain list",
+   "body": "white card, ink text, one teal bar of hours for each item",
+   "holds": "the bar shows the hours to wear it",
+   "detail": "no drawn clothes",
+   "own": false,
+   "ground": "#FFFFFF, #14272A, #0B6A70; dark #101A1C",
+   "type": "default",
+   "rows": "name, then hours, then bar",
+   "fit": 3,
+   "calm": true
+  }
+ ],
+ "ownLook": true
+}

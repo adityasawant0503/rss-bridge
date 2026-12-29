@@ -1,0 +1,33 @@
+{"skill": "f578aba9.4a15d206", "harness": "1.1", 
+ "name": "What to Wear",
+ "prompt": "Make me a Home Screen widget that shows what to wear based on the weather where I am. On larger sizes, show when to wear each item and let me tap \"Too cold\" or \"Too warm\" to tune it. Storybook style: draw big, colorful, detailed clothes hanging on a rail, on deep teal. No icons. Let me choose the environment I am going to today, like the office, and get an outfit for it that suits the weather through the whole day.",
+ "look": {
+  "level": 3,
+  "style": "Storybook rail",
+  "idea": "What to wear today, and when to wear it",
+  "hero": "The drawn clothes on the rail",
+  "archetype": "picture",
+  "palette": "deep teal ground, cream ink, coral, mustard, sky and pink clothes, a wooden rail",
+  "type": "rounded"
+ },
+ "hosts": [
+  "api.open-meteo.com",
+  "geocoding-api.open-meteo.com"
+ ],
+ "location": true,
+ "settings": [],
+ "input": true,
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}
