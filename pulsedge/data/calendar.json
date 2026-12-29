@@ -1,10 +1,12 @@
 {
  "_note": "NSE equity trading holidays (weekdays only). Used to count trial sessions. Update every December from NSE's holiday circular for the next year.",
- "source": "NSE holiday list for 2026 as reported by brokers, corrected against NSE bhavcopies (20 Oct traded); check 10 Nov against NSE's circular",
- "updated": "2026-10-26",
+ "source": "NSE holiday list for 2026 as reported by brokers, corrected against NSE bhavcopies (20 Oct traded); check 10 Nov against NSE's circular; 2027 from NSE circular NSE/CMTR/78111 (22 Dec 2026), 29 Oct 2027 has only the Muhurat session",
+ "updated": "2026-12-29",
  "holidays": [
   "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03", "2026-04-14",
   "2026-05-01", "2026-05-28", "2026-06-26", "2026-09-14", "2026-10-02", "2026-11-10",
-  "2026-11-24", "2026-12-25"
+  "2026-11-24", "2026-12-25",
+  "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19",
+  "2027-05-17", "2027-06-16", "2027-10-29"
  ]
 }
