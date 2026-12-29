@@ -252,7 +252,10 @@ def cmd_export(args):
     desk["meta"] = [{"label": "dashboard.py", "value": code, "type": "code", "lang": "python"},
                     {"label": "Inputs", "value": "the paper journal and the forward-test logs in ict/research (private)"}]
     write(OUT, desk)
-    write(QL_OUT, paper_only(desk))
+    import factsheet                    # noqa: E402  (imports this module, so it is loaded here)
+    ql = paper_only(desk)
+    ql["factsheets"] = factsheet.build()
+    write(QL_OUT, ql)
     best = max((r for r in board if r["group"] == "Fade versions"), key=lambda r: r["total"], default=None)
     print("dashboard: %d strategies, %d trades, best fade version %s %+.0f -> %s" % (
         len(board), len(desk["trades"]), best["name"] if best else "-", best["total"] if best else 0, OUT))
