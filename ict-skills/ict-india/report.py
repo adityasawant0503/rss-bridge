@@ -12,27 +12,30 @@ the base for the research report SEBI asks a black-box algo provider to keep for
   python3 report.py build --all            # every strategy
 
 Writes ict/research/reports/<id>.pdf (and <id>.html with --html; private: results stay out of this repo). The PDF is printed
-with the pre-installed Chromium through Node's Playwright. IBM Plex is embedded when
-ict/market/fonts/plex-embed.css exists; otherwise the system sans-serif is used.
+with the pre-installed Chromium through Node's Playwright. In the PulsEdge design (brand.py): Anek Latin, embedded
+from ict/market/fonts/AnekLatin.ttf (downloaded once, SIL Open Font License), one blue, black and greys.
 """
 import argparse
+import base64
 import html
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from datetime import date, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mmxm        # noqa: E402
 import factsheet   # noqa: E402
+import brand       # noqa: E402
 
 OUT_DIR = os.path.join(mmxm.STATE_DIR, "research", "reports")
-FONTS = os.path.join(mmxm.STATE_DIR, "market", "fonts", "plex-embed.css")
+FONT = os.path.join(mmxm.STATE_DIR, "market", "fonts", "AnekLatin.ttf")
 PLAN = "V1 pyramid-avg"
-INK, VIOLET, GREY, RED, GREEN, LINE, MUTED = "#14121b", "#6c43f0", "#aaa5bb", "#c93636", "#0e8a5d", "#e7e4ef", "#6b6779"
+INK, VIOLET, GREY, RED, GREEN, LINE, MUTED = brand.INK, brand.BLUE, "#9e9e9e", brand.RED, brand.GREEN, brand.LINE, brand.MUTED
 
 esc = html.escape
 
@@ -201,49 +204,70 @@ CSS = """
 @page { size: A4; margin: 14mm 14mm 16mm; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font: 10pt/1.5 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color: %(ink)s; }
-.mono, td.r, th.r, .kpi b { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
-header.top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid %(line)s; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 11pt; }
-.brand small { font-weight: 400; color: %(muted)s; font-size: 9pt; }
-.docno { font-size: 8.5pt; color: %(muted)s; text-align: right; }
-h1 { font: 600 24pt/1.1 "IBM Plex Mono", monospace; letter-spacing: -0.02em; margin: 18px 0 4px; }
-.fam { color: %(muted)s; font-size: 10pt; margin-top: 14px; }
-.rule { font-size: 11pt; color: #3b3846; margin: 4px 0 12px; }
-h2 { font-size: 12pt; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid %(ink)s; break-after: avoid; }
-h3 { font-size: 10.5pt; margin: 12px 0 4px; break-after: avoid; }
-p { margin: 4px 0; }
-.verdict { border-left: 4px solid %(violet)s; background: #f3f1fa; padding: 10px 12px; margin: 10px 0; border-radius: 4px; }
-.verdict.no { border-color: %(red)s; } .verdict.ok { border-color: %(green)s; }
-.verdict b { display: block; font-size: 10.5pt; margin-bottom: 2px; }
-.kpis { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid %(line)s; border-bottom: 1px solid %(line)s; margin: 10px 0; }
-.kpi { padding: 8px 6px 8px 0; }
-.kpi span { display: block; font-size: 8.5pt; color: %(muted)s; }
-.kpi b { display: block; font-size: 14pt; font-weight: 600; }
+body { margin: 0; font: 400 10pt/1.42 "Anek Latin", "Noto Sans", Arial, sans-serif; color: %(ink)s; font-synthesis: none; }
+.mono, td.r, th.r, .kpi b, .docno { font-stretch: 84%%; font-variant-numeric: tabular-nums lining-nums; }
+header.top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 3mm; border-bottom: .5mm solid %(ink)s; }
+.brand { display: flex; align-items: center; gap: 2.2mm; font-stretch: 125%%; font-weight: 700; font-size: 13pt; letter-spacing: -.03em; color: %(violet)s; }
+.brand small { font-stretch: 100%%; font-weight: 400; letter-spacing: 0; color: %(muted)s; font-size: 9.5pt; }
+.docno { font-size: 9pt; color: %(muted)s; text-align: right; }
+h1 { font-stretch: 125%%; font-weight: 700; font-size: 27pt; line-height: 1; letter-spacing: -.035em; margin: 5mm 0 1.5mm; }
+.fam { color: %(muted)s; font-size: 10.4pt; margin-top: 5mm; }
+.rule { font-size: 12pt; color: #333; margin: 1mm 0 4mm; }
+h2 { font-stretch: 125%%; font-weight: 700; font-size: 14pt; letter-spacing: -.025em; margin: 5mm 0 1.6mm; padding-top: 1.6mm; border-top: .5mm solid %(ink)s; break-after: avoid; }
+h3 { font-size: 11pt; font-weight: 600; margin: 4mm 0 1mm; break-after: avoid; }
+p { margin: 1.2mm 0; }
+.verdict { border-left: 1.2mm solid %(ink)s; background: #f2f2f2; padding: 3mm 4mm; margin: 3mm 0; border-radius: 1mm; }
+.verdict.ok { border-color: %(violet)s; } .verdict.no { border-color: %(ink)s; }
+.verdict b { display: block; font-size: 11pt; font-weight: 600; margin-bottom: .5mm; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); border-top: .25mm solid %(line)s; border-bottom: .25mm solid %(line)s; margin: 3mm 0; }
+.kpi { padding: 2.5mm 2mm 2.5mm 0; }
+.kpi span { display: block; font-size: 9pt; color: %(muted)s; }
+.kpi b { display: block; font-size: 16pt; font-weight: 600; letter-spacing: -.01em; }
 .pos { color: %(green)s; } .neg { color: %(red)s; }
-svg.chart { width: 100%%; height: auto; display: block; font: 8pt "IBM Plex Sans", Arial, sans-serif; fill: %(muted)s; }
-.legend { font-size: 8.5pt; color: %(muted)s; }
+svg.chart { width: 100%%; height: auto; display: block; font: 8.5pt "Anek Latin", Arial, sans-serif; font-stretch: 84%%; fill: %(muted)s; }
+.legend { font-size: 9pt; color: %(muted)s; }
 .legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid %(violet)s; vertical-align: middle; margin: 0 4px 0 10px; }
 .legend i.b { border-top: 2px dashed %(grey)s; }
-table { width: 100%%; border-collapse: collapse; font-size: 9pt; break-inside: avoid; }
-th { text-align: left; font-weight: 500; color: %(muted)s; border-bottom: 1px solid %(ink)s; padding: 4px 6px; }
-td { border-bottom: 1px solid %(line)s; padding: 4px 6px; }
+table { width: 100%%; border-collapse: collapse; font-size: 9.2pt; break-inside: avoid; }
+th { text-align: left; font-weight: 500; color: %(muted)s; border-bottom: .5mm solid %(ink)s; padding: 1mm 1.6mm; }
+td { border-bottom: .25mm solid %(line)s; padding: 1mm 1.6mm; }
 .r { text-align: right; white-space: nowrap; }
 .keep { break-inside: avoid; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
 .checks td:first-child { width: 22px; }
-.ck { display: inline-block; width: 15px; height: 15px; border-radius: 50%%; color: #fff; text-align: center; font: 700 9px/15px Arial; background: #9d99ab; }
-.ck.y { background: %(green)s; } .ck.n { background: %(red)s; }
-ul { margin: 4px 0; padding-left: 16px; } li { margin: 2px 0; }
-.fine { font-size: 8.5pt; color: #3b3846; }
-.fine p { margin: 5px 0; }
+.ck { display: inline-block; width: 15px; height: 15px; border-radius: 50%%; color: #333; text-align: center; font: 700 9px/15px Arial; background: %(line)s; }
+.ck.y { background: %(violet)s; color: #fff; } .ck.n { background: %(ink)s; color: #fff; }
+ul { margin: 1mm 0; padding-left: 5mm; } li { margin: .6mm 0; }
+.fine { font-size: 8.8pt; color: #333; }
+.fine p { margin: 1.2mm 0; }
 .page-break { break-before: page; }
+.control { font-size: 8.8pt; } .control td { padding: .7mm 1.6mm; }
 .control td:first-child { color: %(muted)s; width: 34%%; }
 """ % {"ink": INK, "line": LINE, "muted": MUTED, "violet": VIOLET, "red": RED, "green": GREEN, "grey": GREY}
 
-LOGO = ('<svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="%s"/>'
-        '<path d="M7 21l6-6 4 4 8-9" fill="none" stroke="#a58bff" stroke-width="3" stroke-linecap="round" '
-        'stroke-linejoin="round"/></svg>' % INK)
+LOGO = brand.mark_svg(brand.ON_WHITE, height=22)
+
+
+_FONT = []
+
+
+def font_face():
+    """Anek Latin as an embedded variable font (every weight and width), fetched once into ict/market/fonts."""
+    if not _FONT:
+        if not os.path.exists(FONT):
+            try:
+                os.makedirs(os.path.dirname(FONT), exist_ok=True)
+                with urllib.request.urlopen(brand.FONT_TTF, timeout=40) as r, open(FONT, "wb") as f:
+                    f.write(r.read())
+            except OSError:
+                pass
+        css = ""
+        if os.path.exists(FONT):
+            with open(FONT, "rb") as f:
+                css = ('@font-face { font-family: "Anek Latin"; src: url(data:font/ttf;base64,%s) format("truetype"); '
+                       'font-weight: 100 800; font-stretch: 75%% 125%%; }' % base64.b64encode(f.read()).decode())
+        _FONT.append(css)
+    return _FONT[0]
 
 
 def render(sheet, sheets, exported, version):
@@ -284,10 +308,7 @@ def render(sheet, sheets, exported, version):
     if b and b["pf"] is not None and f["pf"] is not None and b["pf"] < f["pf"]:
         risks.append("The backfill was weaker than the forward test (profit factor %s against %s): recent days may "
                      "flatter it." % (num(b["pf"]), num(f["pf"])))
-    fonts = ""
-    if os.path.exists(FONTS):
-        with open(FONTS) as fh:
-            fonts = fh.read()
+    fonts = font_face()
     unit_word = {"Rs": "₹ per trade, 1 exchange lot", "R": "risk units (R) per trade, at index level", "%": "% per trade"}[u]
     data_through = sheet["daily"][-1]["d"] if sheet["daily"] else None
     return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>%(title)s</title>
@@ -374,7 +395,7 @@ const { chromium } = require('playwright');
     await p.evaluate(() => document.fonts.ready);
     await p.pdf({ path: dst, format: 'A4', printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true,
       headerTemplate: '<span></span>',
-      footerTemplate: '<div style="font:7.5px Arial;color:#6b6779;width:100%;padding:0 14mm;display:flex;justify-content:space-between">' +
+      footerTemplate: '<div style="font:7.5px Arial;color:#5c5c5c;width:100%;padding:0 14mm;display:flex;justify-content:space-between">' +
         '<span>' + docno + ' · Paper research, not investment advice</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>',
       margin: { top: '14mm', bottom: '16mm', left: '14mm', right: '14mm' } });
   }

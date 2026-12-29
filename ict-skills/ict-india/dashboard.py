@@ -8,7 +8,8 @@ dashboard and points its datasets at it. The file holds results and P&L, so it i
 
   python3 dashboard.py export            # write ict/dashboard/desk.json and print a one-line summary
 
-`export` also writes ict/dashboard/quantlab-desk.json for the research record of the Quant Lab page: the same
+`export` also writes ict/dashboard/quantlab-desk.json for the research record of the Quant Lab page (plus the Store
+catalogue from catalogue.py and the paper deployments from alerts.py, with no plans in them): the same
 desk with paper trades only and no live plan (no real-money rows, no meta). The Quant Lab can be shared by link
 and is meant to be sold: real-money trades and the day's trade plan (a buy/sell call, which needs SEBI Research
 Analyst registration before it can be offered) stay on the private Live Desk.
@@ -291,6 +292,11 @@ def cmd_export(args):
     import factsheet                    # noqa: E402  (imports this module, so it is loaded here)
     ql = paper_only(desk)
     ql["factsheets"] = factsheet.build()
+    import catalogue                    # noqa: E402
+    import alerts                       # noqa: E402
+    ql["store"] = {"families": catalogue.listing(ql["factsheets"]), "proposed_names": catalogue.PROPOSED}
+    ql["deployments"] = alerts.board(alerts.load_deployments(), ql["factsheets"], alerts.read_outbox(),
+                                     alerts.sent_ids())
     write(QL_OUT, ql)
     best = max((r for r in board if r["group"] == "Fade versions"), key=lambda r: r["total"], default=None)
     print("dashboard: %d strategies, %d trades, best fade version %s %+.0f -> %s" % (
