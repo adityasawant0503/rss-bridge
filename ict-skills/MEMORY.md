@@ -131,6 +131,7 @@ Read this first when picking the work back up. Last updated 12 Nov 2026.
   at highs, adding quantity while in a loss, entering with all profits, holding against bias, waiting
   for expiry, trading for others.
 - Aditya also runs PulsEdge (Indian market news/signals) in this same repo. That project is separate from this one.
+- Quant Lab business context (goals, buyers, time, SEBI path, 6-month targets; from a Q&A on 29 Dec 2026) is private: read the "Business context" section of `ict/research/business-plan.md` before planning Quant Lab work.
 - Working style: likes visual explanations (infographics) and plain language. They're happy for Claude
   to pick sensible defaults ("do what is best") and explain them afterwards.
 
