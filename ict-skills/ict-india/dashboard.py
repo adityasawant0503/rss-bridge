@@ -63,6 +63,10 @@ RULES = {
     "spring-60": "Wyckoff spring: close back above a swept 60-session low, hold 10 sessions",
     "upthrust-20": "Wyckoff upthrust: close back below a swept 20-session high in a tight range, hold 10 sessions",
     "momentum": "Nifty 50 momentum top 10, monthly, cash below the 200-day average",
+    "gex-or": ("Gamma read: unreached calls vs puts gamma exposure 2:1 or more (yesterday's open interest), a 5m close "
+               "through the opening range the same way, target the biggest unreached strike, stop at the break bar's end"),
+    "gex-pd": "Gamma read as gex-or, with yesterday's high and low as the key level",
+    "V5 gamma-skip": "V5 pyramid-trail, but no trade when the 10:15 gamma read points against the fade",
 }
 for _v in ("or-0.00", "ifvg-close-1m-or", "ifvg-close-3m-or", "ifvg-close-5m-or", "ifvg-tap-1m-or"):
     RULES["opt-" + _v] = ("The %s signal bought as the at-the-money option (calls long, puts short), nearest expiry "
@@ -193,6 +197,22 @@ def sigopt_rows():
     return out
 
 
+def gex_rows():
+    """The 3-step gamma read (gex.py): gex-or and gex-pd in R, and V5 gamma-skip in rupees, forward from 30 Dec 2026."""
+    rows = sorted(read("gex.jsonl"), key=lambda r: (r["day"], r["index"]))
+    out = []
+    for v in ("gex-or", "gex-pd", "V5 gamma-skip"):
+        sub = [r for r in rows if r["version"] == v]
+        if not sub:
+            continue
+        unit, field = ("Rs", "pnl") if v == "V5 gamma-skip" else ("R", "r")
+        f = record([r.get(field) for r in sub if r["phase"] == "f"])
+        b, cols = back_fields([r.get(field) for r in sub if r["phase"] == "b"])
+        out.append(dict(group="Fade versions" if unit == "Rs" else "Gamma read", name=v, rule=RULES[v], unit=unit, **f,
+                        **cols, status=readiness(f, unit, b)))
+    return out
+
+
 def variants_rows():
     rows = read("variants-forward.jsonl")
     out = []
@@ -281,6 +301,7 @@ def cmd_export(args):
     board += simple_rows("sweep-forward.jsonl", "Sweep and reclaim", "r", "R", ["or-0.00", "pd-0.00"])
     board += liquidity_rows()
     board += sigopt_rows()
+    board += gex_rows()
     board += momentum_rows()
     desk = {"plan": plan_rows(), "scoreboard": board, "equity": equity, "trades": trades_rows(),
             "exported": datetime.now().astimezone().isoformat(timespec="seconds")}

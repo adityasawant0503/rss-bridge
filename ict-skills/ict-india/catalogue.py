@@ -7,7 +7,7 @@ exit rules never leave Quant Lab: signals are sent, or (after exchange empanelme
 buyer's broker, but the logic is not handed over. That is a black-box algo in SEBI's terms, which needs Research Analyst
 registration and a research report per algo kept for the exchange (report.py writes that report).
 
-Names follow one theme, instruments that measure angles, so the line reads as one range ("Quant Lab instruments"),
+Names follow one theme, instruments that measure angles (a gnomon is the sundial's pointer), so the line reads as one range ("Quant Lab instruments"),
 and the words say nothing about the method or about returns. They are working names until a trademark search
 (IP India, classes 36 and 9) clears them. No index names in them: Nifty and Sensex are their owners' trademarks.
 """
@@ -45,6 +45,12 @@ FAMILIES = {
         "window": "Entries to 14:00 IST, out by 15:15", "holding": "Same day", "instrument": "Index (signals)",
         "risk": "Tight stops; the index-level results are before costs",
     },
+    "Gamma read": {
+        "name": "Gnomon", "key": "gnomon",
+        "style": "Index, trades a break of a key level only when the options market's positioning points the same way",
+        "window": "Entries 09:20 to 13:00 IST, out by 15:15", "holding": "Same day", "instrument": "Index (signals)",
+        "risk": "Tight stops; the index-level results are before costs",
+    },
 }
 
 # research code -> edition label within its family; only these are listed in the Store
@@ -53,6 +59,7 @@ EDITIONS = {
     "ifvg-tap-1m-or": "1", "ifvg-close-1m-or": "2",
     "opt-ifvg-tap-1m-or": "1", "opt-ifvg-close-1m-or": "2",
     "or-0.00": "1", "disc-half-reclaim": "1",
+    "gex-or": "1", "gex-pd": "2",
 }
 FLAGSHIP = "V5 pyramid-trail"
 

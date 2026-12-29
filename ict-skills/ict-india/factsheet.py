@@ -109,6 +109,23 @@ FAMILY = {
             ('Modelled option prices, not real fills.'),
         ],
     },
+    'Gamma read': {
+        'how': ("The three checks, all or nothing. 1: gamma exposure of the calls against the puts, counting only "
+                "strikes the index hasn't reached today, is 2:1 or more. 2: a 5-minute bar closes through the key level "
+                "(the opening range, or yesterday's high or low) the same way as the heavier side. 3: target the biggest "
+                "unreached strike on that side (put support below, call resistance above). Stop at the break bar's "
+                "other end; out by 15:15. Breaks up to 13:00."),
+        'method': ("Gamma exposure per strike is Black-Scholes gamma times the exchange's open interest (previous day's "
+                   "close, NSE/BSE daily files), each strike's volatility implied from its previous close, recomputed at "
+                   "the index level and time of each break. Scored on 5-minute bars; 1R is entry to stop. Forward results "
+                   "count from 30 Dec 2026."),
+        "risks": [
+            ("India's exchanges publish open interest per strike only at the end of the day, so the read is "
+             "yesterday's positioning; a live read would see positions opened today."),
+            ("Stops are tight (a 5-minute bar), so costs weigh heavily; results are before costs unless marked net."),
+            ("The opening-range version's backfill depends on a few large winners."),
+        ],
+    },
     'Wyckoff (multi-day)': {
         'how': ('After a close back inside a swept 20 or 60-session low (spring) or high (upthrust), hold for 10 '
                 'sessions.'),
@@ -210,6 +227,19 @@ def series():
             {"day": r["day"], "index": r["index"], "v": r[key], "phase": "f", "outlay": None} for r in sub if r.get(key) is not None]
         group = "Wyckoff (multi-day)" if daily else ("Bias + discount" if name.startswith("disc-") else "IFVG (sweep -> inversion)")
         out.append((name, group, "%" if daily else "R", rows))
+    gx = sorted(D.read("gex.jsonl"), key=lambda r: (r["day"], r["index"]))
+    for name in ("gex-or", "gex-pd"):
+        rows = [{"day": r["day"], "index": r["index"], "v": r["r"], "phase": r["phase"], "outlay": None}
+                for r in gx if r["version"] == name and r.get("r") is not None]
+        if rows:
+            out.append((name, "Gamma read", "R", rows))
+    entry = {(r["day"], r["index"]): r.get("entry") for r in ver}
+    rows = [{"day": r["day"], "index": r["index"], "v": r["pnl"], "phase": r["phase"],
+             "outlay": round(entry[(r["day"], r["index"])] * LOTS.get(r["index"], 1))
+             if entry.get((r["day"], r["index"])) else None}
+            for r in gx if r["version"] == "V5 gamma-skip" and r.get("pnl") is not None]
+    if rows:
+        out.append(("V5 gamma-skip", "Fade versions", "Rs", rows))
     so = sorted((r for r in D.read("sigopt.jsonl") if r.get("pnl") is not None), key=lambda r: (r["day"], r["index"]))
     for name in sorted({r["version"] for r in so}):
         rows = [{"day": r["day"], "index": r["index"], "v": r["pnl"], "phase": r["phase"], "outlay": round(r["p0"] * r["lot"])}
@@ -224,6 +254,14 @@ def backfill_note(name):
         return ("Priced from the index signal's past trades with the option model; the option rule was fixed on 29 Dec "
                 "2026, after these five signals had met the forward half of the bar, so the whole backfill was seen "
                 "before the rule was set. " + (backfill.note_for(name[4:]) or ""))
+    if name == "V5 gamma-skip":
+        return ("V5's own results with the skip applied. The skip was found on these days (29 Dec 2026: the days "
+                "whose 10:15 gamma read was against the fade lost money), so this backfill flatters it; only the "
+                "forward test from 30 Dec 2026 counts.")
+    if name.startswith("gex-"):
+        return ("Rules fixed on 29 Dec 2026 from the published 3-step gamma read, before the first run, and run once on "
+                "every archived day (18 Aug - 29 Dec 2026) without tuning. Open interest is the previous day's closing "
+                "figure, not live.")
     if name[:1] in "VE" and " " in name:
         return "Rules fixed on 25 Nov 2026; the backfill is the same rules on 24 Aug - 25 Nov 2026."
     return backfill.note_for(name)
