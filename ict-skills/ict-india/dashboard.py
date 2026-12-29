@@ -8,9 +8,10 @@ dashboard and points its datasets at it. The file holds results and P&L, so it i
 
   python3 dashboard.py export            # write ict/dashboard/desk.json and print a one-line summary
 
-`export` also writes ict/dashboard/quantlab-desk.json for the Live Desk tab of the Nifty Quant Lab page: the same
-desk with paper trades only (no real-money rows, no meta). The Quant Lab can be shared by link; real-money
-trades stay on the private Live Desk.
+`export` also writes ict/dashboard/quantlab-desk.json for the research record of the Quant Lab page: the same
+desk with paper trades only and no live plan (no real-money rows, no meta). The Quant Lab can be shared by link
+and is meant to be sold: real-money trades and the day's trade plan (a buy/sell call, which needs SEBI Research
+Analyst registration before it can be offered) stay on the private Live Desk.
 """
 import argparse
 import collections
@@ -226,8 +227,8 @@ def plan_rows():
 
 
 def paper_only(desk):
-    """The Quant Lab copy of the desk: plan, scoreboard and equity as they are, paper trades only, no meta."""
-    return {"plan": desk["plan"], "scoreboard": desk["scoreboard"], "equity": desk["equity"],
+    """The Quant Lab copy of the desk: scoreboard and equity as they are, paper trades only, no plan, no meta."""
+    return {"plan": [], "scoreboard": desk["scoreboard"], "equity": desk["equity"],
             "trades": [t for t in desk["trades"] if t.get("money") != "real"], "exported": desk["exported"]}
 
 
