@@ -25,6 +25,7 @@ import mmxm  # noqa: E402
 REPO = "https://github.com/adityasawant0503/ict-research"
 CLONE = "/home/user/ict-research"
 ITEMS = ["journal.jsonl", "config-india.json", "research", os.path.join("market", "archive")]
+SKIP = [os.path.join("research", "reports")]    # report.py's PDFs: rebuilt from the logs, so not worth the history
 SHARED = [os.path.join("research", "notes.md")]       # files other sessions also write to in the private repo
 README = """# ict-research (private)
 
@@ -102,9 +103,10 @@ def sync_remote():
             print("backup: kept %d notes section(s) another session added to %s" % (len(add), rel))
 
 
-def copy(src, dst, only_missing=False):
+def copy(src, dst, only_missing=False, skip=()):
     if os.path.isdir(src):
-        for root, _, files in os.walk(src):
+        for root, dirs, files in os.walk(src):
+            dirs[:] = [d for d in dirs if os.path.abspath(os.path.join(root, d)) not in skip]
             for name in files:
                 s = os.path.join(root, name)
                 copy(s, os.path.join(dst, os.path.relpath(s, src)), only_missing)
@@ -116,8 +118,9 @@ def copy(src, dst, only_missing=False):
 def cmd_push():
     ensure_clone()
     sync_remote()
+    skip = {os.path.abspath(os.path.join(mmxm.STATE_DIR, x)) for x in SKIP}
     for item in ITEMS:
-        copy(os.path.join(mmxm.STATE_DIR, item), os.path.join(CLONE, item))
+        copy(os.path.join(mmxm.STATE_DIR, item), os.path.join(CLONE, item), skip=skip)
     with open(os.path.join(CLONE, "README.md"), "w") as f:
         f.write(README)
     git("add", "-A")

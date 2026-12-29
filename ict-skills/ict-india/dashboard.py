@@ -63,6 +63,9 @@ RULES = {
     "upthrust-20": "Wyckoff upthrust: close back below a swept 20-session high in a tight range, hold 10 sessions",
     "momentum": "Nifty 50 momentum top 10, monthly, cash below the 200-day average",
 }
+for _v in ("or-0.00", "ifvg-close-1m-or", "ifvg-close-3m-or", "ifvg-close-5m-or", "ifvg-tap-1m-or"):
+    RULES["opt-" + _v] = ("The %s signal bought as the at-the-money option (calls long, puts short), nearest expiry "
+                          "4+ days out, 1 lot, in and out with the index trade" % _v)
 
 
 def read(name):
@@ -102,8 +105,18 @@ def readiness(r, unit, back=None):
         need.append("drawdown over 20%")
     if need:
         return "Not yet: " + ", ".join(need)
-    # Without a backfill (or a rupee drawdown) only the forward half of the bar can be met.
-    return "Ready" if back is not None and unit == "Rs" else "Forward bar met: no backfill yet"
+    # Without a backfill, or a rupee drawdown, only part of the bar can be met.
+    if back is None:
+        return "Forward bar met: no backfill yet"
+    return "Ready" if unit == "Rs" else "Forward and backfill bars met: needs a rupee version"
+
+
+def backfill_values():
+    """{version: [results in time order]} from backfill.py's run of the fixed rules on the pre-forward days."""
+    by = collections.defaultdict(list)
+    for r in sorted(read("backfill.jsonl"), key=lambda r: (r["day"], r["index"])):
+        by[r["version"]].append(r.get("r"))
+    return by
 
 
 def versions_rows():
@@ -128,20 +141,29 @@ def versions_rows():
     return board, equity
 
 
+def back_fields(vals):
+    """(backfill record or None, the scoreboard's backfill columns)."""
+    b = record(vals) if vals and any(x is not None for x in vals) else None
+    return b, dict(backfill_trades=b and b["trades"], backfill_total=b and b["total"], backfill_pf=b and b["pf"])
+
+
 def simple_rows(log, group, field, unit, versions=None):
     rows = read(log)
     names = versions or sorted({r["version"] for r in rows})
+    bf = backfill_values()
     out = []
     for v in names:
         vals = [r.get(field) for r in sorted(rows, key=lambda r: r["day"]) if r["version"] == v]
         f = record(vals)
+        b, cols = back_fields(bf.get(v))
         out.append(dict(group=group, name=v, rule=RULES.get(v, RULES.get(v.replace("ifvg-", ""), "")), unit=unit, **f,
-                        backfill_trades=None, backfill_total=None, backfill_pf=None, status=readiness(f, unit)))
+                        **cols, status=readiness(f, unit, b)))
     return out
 
 
 def liquidity_rows():
     rows = read("liquidity-forward.jsonl")
+    bf = backfill_values()
     out = []
     for v in sorted({r["version"] for r in rows}):
         sub = sorted((r for r in rows if r["version"] == v), key=lambda r: r["day"])
@@ -152,8 +174,21 @@ def liquidity_rows():
         rule = RULES.get(v) or ("Sweep of the %s, close through a fair value gap, %s entry, %s bars" % (
             "opening range" if v.endswith("-or") else "previous day", "retest" if v.count("-") == 2 else v.split("-")[1],
             v.split("-")[-2]))
+        b, cols = back_fields(None if daily else bf.get(v))
         out.append(dict(group=group, name=v, rule=rule, unit="%" if daily else "R", **f,
-                        backfill_trades=None, backfill_total=None, backfill_pf=None, status=readiness(f, "%" if daily else "R")))
+                        **cols, status=readiness(f, "%" if daily else "R", b)))
+    return out
+
+
+def sigopt_rows():
+    """The rupee (options) versions of the forward-bar index signals: sigopt.py, forward from 30 Dec 2026."""
+    rows = sorted((r for r in read("sigopt.jsonl") if r.get("pnl") is not None), key=lambda r: (r["day"], r["index"]))
+    out = []
+    for v in sorted({r["version"] for r in rows}):
+        f = record([r["pnl"] for r in rows if r["version"] == v and r["phase"] == "f"])
+        b, cols = back_fields([r["pnl"] for r in rows if r["version"] == v and r["phase"] == "b"])
+        out.append(dict(group="Options versions", name=v, rule=RULES.get(v, ""), unit="Rs", **f, **cols,
+                        status=readiness(f, "Rs", b)))
     return out
 
 
@@ -244,6 +279,7 @@ def cmd_export(args):
     board += variants_rows()
     board += simple_rows("sweep-forward.jsonl", "Sweep and reclaim", "r", "R", ["or-0.00", "pd-0.00"])
     board += liquidity_rows()
+    board += sigopt_rows()
     board += momentum_rows()
     desk = {"plan": plan_rows(), "scoreboard": board, "equity": equity, "trades": trades_rows(),
             "exported": datetime.now().astimezone().isoformat(timespec="seconds")}

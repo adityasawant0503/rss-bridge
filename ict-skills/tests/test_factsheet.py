@@ -32,6 +32,22 @@ class TestStats(unittest.TestCase):
         self.assertEqual(F.slug("or-0.00"), "or-0-00")
 
 
+class TestRobust(unittest.TestCase):
+    def test_seeded_and_sensible(self):
+        v = [100, -50, 80, -40, 120, -60, 90, -30, 70, -20] * 3
+        a, b = F.robust(v), F.robust(v)
+        self.assertEqual(a, b)
+        self.assertLess(a["p_loss"], 0.05)
+        self.assertLessEqual(a["pf_lo"], a["pf_mid"])
+        self.assertLessEqual(a["pf_mid"], a["pf_hi"])
+        self.assertLessEqual(a["dd_bad"], a["dd_mid"])
+        self.assertGreater(a["t"], 2)
+
+    def test_losing_list_and_short_list(self):
+        self.assertGreater(F.robust([-10, 5, -10, 5, -10, 5])["p_loss"], 0.5)
+        self.assertIsNone(F.robust([1, 2, 3]))
+
+
 class TestBar(unittest.TestCase):
     def test_backfill_and_drawdown_only_where_measurable(self):
         fwd = F.stats([100] * 30 + [-50])

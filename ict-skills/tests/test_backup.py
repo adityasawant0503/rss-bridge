@@ -33,3 +33,17 @@ class TestSharedNotes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCopySkip(unittest.TestCase):
+    def test_skipped_folder_is_left_out(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst = os.path.join(tmp, "research"), os.path.join(tmp, "out")
+            os.makedirs(os.path.join(src, "reports"))
+            for rel in ("log.jsonl", os.path.join("reports", "x.pdf")):
+                with open(os.path.join(src, rel), "w") as f:
+                    f.write("1")
+            B.copy(src, dst, skip={os.path.abspath(os.path.join(src, "reports"))})
+            self.assertTrue(os.path.exists(os.path.join(dst, "log.jsonl")))
+            self.assertFalse(os.path.exists(os.path.join(dst, "reports")))

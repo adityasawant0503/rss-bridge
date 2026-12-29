@@ -16,14 +16,109 @@ import argparse
 import collections
 import json
 import os
+import random
 import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dashboard as D   # noqa: E402
+import backfill         # noqa: E402
 
 LOTS = {"NIFTY": 65, "SENSEX": 20, "BANKNIFTY": 30}
+REPORTS = os.path.join(D.mmxm.STATE_DIR, "research", "reports")     # report.py's PDFs, linked from the factsheets
+
+
+# What each family of strategies does, how it is scored and what can go wrong: shown on the factsheets and in
+# the research reports (report.py).
+FAMILY = {
+    'Fade versions': {
+        'how': ('At 10:15 IST, buy the at-the-money weekly option with at least four days to expiry, against the last '
+                "five sessions' close-to-close move: calls after a fall, puts after a rise. One exchange lot (Nifty "
+                '65, Sensex 20). Out by the close.'),
+        'method': ('Each finished day the option is priced along the day with Black-Scholes on the 5-minute index bars, '
+                   "using a volatility fitted to that contract's real exchange open and close and kept inside its real "
+                   'high and low. Costs: 0.5% of the premium per fill plus ₹40 per fill. Forward results count from 26 '
+                   'Nov 2026; earlier days are the backfill.'),
+        "risks": [
+            ('Option buying loses its premium quickly on quiet days; a −20% stop on a weekly option can be hit by '
+             'time decay alone.'),
+            ('Fills are modelled. Real 10:15 prices, spreads and slippage differ from the model, sometimes by more '
+             'than 10%.'),
+            ("A gap against the position at the open of a later day can't happen here (flat by the close), but a "
+             'fast intraday reversal can skip the stop.'),
+        ],
+    },
+    'Variants (real prices)': {
+        'how': ("Buy at the open on the exchange's real opening price of the chosen option, stop −20%, target +40%, "
+                'out by the close. One lot.'),
+        'method': ("Scored from the exchanges' official daily option prices (open, high, low, close). When both the stop "
+                   "and the target sit inside the day's range, the stop is assumed first."),
+        "risks": [
+            ('Real opening prices can be thin and wide in the first minutes.'),
+            ("Daily prices don't show the order of the high and low, so results are a cautious estimate."),
+        ],
+    },
+    'Sweep and reclaim': {
+        'how': ("Wait for price to run past the opening range (or yesterday's high or low) and close a 5-minute bar "
+                'back inside. Enter on that close, stop beyond the sweep, target 2R.'),
+        'method': ("Scored on the index's 5-minute bars. 1R is the distance from entry to stop, so results don't depend "
+                   'on how the trade is expressed (futures or options).'),
+        "risks": [
+            ('Results are in index risk units, not rupees: an options version would behave differently.'),
+            ('Results are before costs. Priced as real option trades, every signal tested so far lost money on '
+             'past days: see Options versions.'),
+            ('The backfill is the period the rule was chosen on, so it flatters the rule.'),
+        ],
+    },
+    'IFVG (sweep -> inversion)': {
+        'how': ("After a sweep of the opening range or the previous day's high or low, wait for price to close "
+                'through a fair value gap on 1, 3 or 5-minute bars (the inversion), then enter on the close, the '
+                'retest or a tap of the gap. Stop at the sweep.'),
+        'method': ("Scored on the index's intraday bars; 1R is the distance from entry to stop."),
+        "risks": [
+            ('Many related versions are tested at once, so some will look good by chance.'),
+            ('Results are before costs. Priced as real option trades, every signal tested so far lost money on '
+             'past days: see Options versions.'),
+            ('1-minute and 3-minute versions have only about three weeks of backfill (the 1-minute archive starts '
+             'on 3 Nov 2026).'),
+        ],
+    },
+    'Bias + discount': {
+        'how': ("Trade with the day's bias from yesterday's range: buy in the discount (below yesterday's midpoint) "
+                'on an up-bias day, sell in the premium on a down-bias day, with the entry trigger and target the '
+                'version names.'),
+        'method': ("Scored on the index's 5-minute bars; 1R is the distance from entry to stop."),
+        "risks": [
+            ('Few trades: the box versions trigger rarely.'),
+            ('Index risk units, not rupees, and before costs.'),
+        ],
+    },
+    'Options versions': {
+        'how': ('The index signal traded as the option a retail trader would buy: the at-the-money call for a long, '
+                'the put for a short, nearest expiry at least four days out, one exchange lot. In and out exactly '
+                'when the index trade is.'),
+        'method': ('Each trade is priced with Black-Scholes on the index level at entry and exit, using a volatility '
+                   "fitted to that contract's real exchange open and close and kept inside its real high and low. Costs: "
+                   '0.5% of the premium per fill plus ₹40 per fill. The option rule was fixed on 29 Dec 2026; its '
+                   'forward test starts on 30 Dec 2026, so everything before that is backfill.'),
+        "risks": [
+            ("The index signals' stops are often only 10 to 50 points, so an option moves only a few rupees before "
+             'the trade ends and costs take a large share.'),
+            ('These five signals were chosen because their index results looked good, which flatters the backfill.'),
+            ('Modelled option prices, not real fills.'),
+        ],
+    },
+    'Wyckoff (multi-day)': {
+        'how': ('After a close back inside a swept 20 or 60-session low (spring) or high (upthrust), hold for 10 '
+                'sessions.'),
+        'method': ('Scored on daily closes, in % of the index.'),
+        "risks": [
+            ('Multi-day holds carry overnight gaps.'),
+            ('Signals are rare, so the sample grows slowly.'),
+        ],
+    },
+}
 
 
 def slug(name):
@@ -50,6 +145,38 @@ def stats(values):
                 best=round(max(v), 3), worst=round(min(v), 3), streak=streak)
 
 
+def robust(values, n=1000, seed=7):
+    """Bootstrap of the trade list: resample the trades with replacement n times (seeded, so the same data gives
+    the same answer) and report how often the strategy lost money, the profit factor's 5th-95th percentile range,
+    the typical and bad-case (95th percentile) worst drawdown, a 90% range for the average trade, and its t-stat."""
+    v = [x for x in values if x is not None]
+    if len(v) < 5:
+        return None
+    rng = random.Random(seed)
+    k = len(v)
+    totals, pfs, dds, means = [], [], [], []
+    for _ in range(n):
+        smp = [v[rng.randrange(k)] for _ in range(k)]
+        pos, neg = sum(x for x in smp if x > 0), -sum(x for x in smp if x < 0)
+        eq = pk = dd = 0.0
+        for x in smp:
+            eq += x
+            pk = max(pk, eq)
+            dd = min(dd, eq - pk)
+        totals.append(eq)
+        means.append(eq / k)
+        pfs.append(pos / neg if neg else 99.0)
+        dds.append(dd)
+    q = lambda xs, p: sorted(xs)[min(len(xs) - 1, int(p * len(xs)))]
+    mean = sum(v) / k
+    sd = (sum((x - mean) ** 2 for x in v) / (k - 1)) ** 0.5
+    return {"n": n, "trades": k, "p_loss": round(sum(1 for t in totals if t <= 0) / n, 3),
+            "pf_lo": round(q(pfs, 0.05), 2), "pf_mid": round(q(pfs, 0.5), 2), "pf_hi": round(q(pfs, 0.95), 2),
+            "dd_mid": round(q(dds, 0.5), 3), "dd_bad": round(q(dds, 0.05), 3),
+            "avg_lo": round(q(means, 0.05), 3), "avg_hi": round(q(means, 0.95), 3),
+            "t": round(mean / (sd / k ** 0.5), 2) if sd else None}
+
+
 def series():
     """Every strategy's results as (name, group, unit, rows), each row {day, index, v, phase, outlay}."""
     out = []
@@ -65,21 +192,41 @@ def series():
         rows = [{"day": r["day"], "index": r["index"], "v": round(100 * r["real_ret"], 1), "phase": "f", "outlay": None}
                 for r in var if r["version"] == name and r.get("side") and r.get("real_ret") is not None]
         out.append((name, "Variants (real prices)", "%", rows))
+    bf = collections.defaultdict(list)
+    for r in sorted(D.read("backfill.jsonl"), key=lambda r: (r["day"], r["index"])):
+        if r.get("r") is not None:
+            bf[r["version"]].append({"day": r["day"], "index": r["index"], "v": r["r"], "phase": "b", "outlay": None})
     sw = sorted(D.read("sweep-forward.jsonl"), key=lambda r: (r["day"], r["index"]))
     for name in ("or-0.00", "pd-0.00"):
-        rows = [{"day": r["day"], "index": r["index"], "v": r["r"], "phase": "f", "outlay": None}
-                for r in sw if r["version"] == name and r.get("r") is not None]
+        rows = bf.get(name, []) + [{"day": r["day"], "index": r["index"], "v": r["r"], "phase": "f", "outlay": None}
+                                   for r in sw if r["version"] == name and r.get("r") is not None]
         out.append((name, "Sweep and reclaim", "R", rows))
     liq = sorted(D.read("liquidity-forward.jsonl"), key=lambda r: (r["day"], r["index"]))
     for name in sorted({r["version"] for r in liq}):
         sub = [r for r in liq if r["version"] == name]
         daily = any("ret_pct" in r for r in sub)
         key = "ret_pct" if daily else "r"
-        rows = [{"day": r["day"], "index": r["index"], "v": r[key], "phase": "f", "outlay": None}
-                for r in sub if r.get(key) is not None]
+        rows = ([] if daily else bf.get(name, [])) + [
+            {"day": r["day"], "index": r["index"], "v": r[key], "phase": "f", "outlay": None} for r in sub if r.get(key) is not None]
         group = "Wyckoff (multi-day)" if daily else ("Bias + discount" if name.startswith("disc-") else "IFVG (sweep -> inversion)")
         out.append((name, group, "%" if daily else "R", rows))
+    so = sorted((r for r in D.read("sigopt.jsonl") if r.get("pnl") is not None), key=lambda r: (r["day"], r["index"]))
+    for name in sorted({r["version"] for r in so}):
+        rows = [{"day": r["day"], "index": r["index"], "v": r["pnl"], "phase": r["phase"], "outlay": round(r["p0"] * r["lot"])}
+                for r in so if r["version"] == name]
+        out.append((name, "Options versions", "Rs", rows))
     return out
+
+
+def backfill_note(name):
+    """Where this strategy's backfill comes from and how clean it is (None when it has none)."""
+    if name.startswith("opt-"):
+        return ("Priced from the index signal's past trades with the option model; the option rule was fixed on 29 Dec "
+                "2026, after these five signals had met the forward half of the bar, so the whole backfill was seen "
+                "before the rule was set. " + (backfill.note_for(name[4:]) or ""))
+    if name[:1] in "VE" and " " in name:
+        return "Rules fixed on 25 Nov 2026; the backfill is the same rules on 24 Aug - 25 Nov 2026."
+    return backfill.note_for(name)
 
 
 def bar_checks(fwd, back, unit):
@@ -90,7 +237,8 @@ def bar_checks(fwd, back, unit):
          "value": fwd["pf"]},
         {"check": "Backfill profit factor 1.3+", "pass": None if back is None else bool(back["trades"]) and (back["pf"] or 0) >= D.BAR["pf"],
          "value": None if back is None else back["pf"]},
-        {"check": "Drawdown within 20% of the paper account", "pass": None if unit != "Rs" else (fwd["worst_dd"] or 0) >= D.BAR["dd"],
+        {"check": "Drawdown within 20% of the paper account",
+         "pass": None if unit != "Rs" else bool(fwd["trades"]) and (fwd["worst_dd"] or 0) >= D.BAR["dd"],
          "value": fwd["worst_dd"] if unit == "Rs" else None},
     ]
 
@@ -117,11 +265,15 @@ def build():
         outlays = [r["outlay"] for r in rows if r["outlay"]]
         rule = D.RULES.get(name) or liq_rules.get(name, "")
         sheets.append({
-            "id": sid, "name": name, "group": group, "unit": unit, "rule": rule,
+            "id": sid, "name": name, "group": group, "unit": unit, "rule": rule, **FAMILY.get(group, {}),
             "status": D.readiness(fwd, unit, back), "bar": bar_checks(fwd, back, unit),
             "forward": dict(fwd, start=f_rows[0]["day"] if f_rows else None, end=f_rows[-1]["day"] if f_rows else None),
             "backfill": None if back is None else dict(back, start=b_rows[0]["day"], end=b_rows[-1]["day"]),
             "by_index": by_index, "daily": list(days.values()),
+            "backfill_note": backfill_note(name) if b_rows else None,
+            "report": "reports/%s.pdf" % sid if os.path.exists(os.path.join(REPORTS, sid + ".pdf")) else None,
+            "robust": {"forward": robust([r["v"] for r in f_rows]),
+                       "all": robust([r["v"] for r in rows]) if b_rows else None},
             "outlay_per_lot": round(sum(outlays) / len(outlays)) if outlays else None,
         })
     return sheets
@@ -149,6 +301,12 @@ def show(sheet):
             fmt(s["worst_dd"], u), s["streak"]))
     for c in sheet["bar"]:
         print("  [%s] %s" % ({True: "x", False: " ", None: "-"}[c["pass"]], c["check"]))
+    for label, rb in (("forward", sheet["robust"]["forward"]), ("all days", sheet["robust"]["all"])):
+        if rb:
+            print("  robustness, %s (%d resamples of %d trades): lost money in %.0f%%, PF %.2f-%.2f, worst drawdown "
+                  "typically %s (bad case %s), average trade %s to %s, t %s" % (
+                      label, rb["n"], rb["trades"], 100 * rb["p_loss"], rb["pf_lo"], rb["pf_hi"], fmt(rb["dd_mid"], u),
+                      fmt(rb["dd_bad"], u), fmt(rb["avg_lo"], u), fmt(rb["avg_hi"], u), rb["t"]))
 
 
 def main(argv=None):

@@ -37,6 +37,10 @@ class TestReadiness(unittest.TestCase):
     def test_without_a_backfill_only_the_forward_bar_is_met(self):
         self.assertEqual(D.readiness(self.rec(31, 1.6), "R"), "Forward bar met: no backfill yet")
 
+    def test_risk_unit_record_with_a_good_backfill_needs_a_rupee_version(self):
+        self.assertEqual(D.readiness(self.rec(31, 1.6), "R", self.rec(40, 1.4)),
+                         "Forward and backfill bars met: needs a rupee version")
+
     def test_rupee_record_with_a_good_backfill_is_ready(self):
         self.assertEqual(D.readiness(self.rec(31, 1.6), "Rs", self.rec(80, 1.4)), "Ready")
 
